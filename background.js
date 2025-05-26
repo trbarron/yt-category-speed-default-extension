@@ -1,8 +1,8 @@
-// Background Service Worker for YouTube Speed Controller
+// Background Service Worker for Youtube Speed Sense
 
 chrome.runtime.onInstalled.addListener(async (details) => {
   if (details.reason === 'install') {
-    console.log('YouTube Speed Controller installed');
+    console.log('Youtube Speed Sense installed');
     
     // Load default preferences on first install
     try {
@@ -64,7 +64,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({
     id: 'youtube-speed-controller',
-    title: 'Configure YouTube Speed Controller',
+    title: 'Configure Youtube Speed Sense',
     contexts: ['page'],
     documentUrlPatterns: ['*://*.youtube.com/*']
   });

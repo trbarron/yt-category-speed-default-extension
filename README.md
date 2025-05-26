@@ -1,4 +1,4 @@
-# YouTube Speed Controller
+# Youtube Speed Sense
 
 A Chrome extension that automatically adjusts YouTube video playback speed based on content categories using intelligent keyword matching.
 
@@ -6,10 +6,28 @@ A Chrome extension that automatically adjusts YouTube video playback speed based
 
 - 🎯 **Automatic Speed Control**: Automatically sets playback speed based on video content
 - 📝 **Category-Based Matching**: Uses keyword matching to categorize videos
+- 🤖 **AI Enhancement (Optional)**: OpenAI integration for intelligent categorization beyond keywords
+- 📊 **YouTube API Integration (Optional)**: Access to official video categories and metadata
 - ⚙️ **Customizable Settings**: Configure categories and speeds through an intuitive popup interface
 - 🔄 **Real-time Updates**: Changes apply immediately without page refresh
 - 💾 **Persistent Storage**: Settings sync across devices using Chrome storage
 - 🎨 **Modern UI**: Clean, responsive interface for easy configuration
+
+## API Integrations (Optional)
+
+### OpenAI API (Recommended for Enhanced Accuracy)
+- **Cost**: Pay-per-use, typically $0.0001 per video (very affordable)
+- **Setup**: Simple - just get an API key from OpenAI
+- **Benefit**: Dramatically improves categorization accuracy using AI embeddings
+- **Usage**: Automatically categorizes videos that don't match your keywords
+
+### YouTube Data API v3 (Advanced Users Only)
+- **Cost**: 10,000 free lookups/day, then $0.10 per 100 additional lookups
+- **Setup**: Complex - requires Google Cloud Console setup
+- **Benefit**: Access to YouTube's official video categories and tags
+- **Usage**: Provides additional metadata for categorization
+
+**Recommendation**: Start with just keyword matching, add OpenAI API if you want better accuracy. The YouTube API is only needed for very specific use cases.
 
 ## Default Categories
 
@@ -37,7 +55,7 @@ The extension comes with pre-configured categories:
    - Select the extension folder
 
 3. **Verify Installation**
-   - You should see the "YouTube Speed Controller" extension in your extensions list
+   - You should see the "Youtube Speed Sense" extension in your extensions list
    - The extension icon should appear in your Chrome toolbar
 
 ### From Chrome Web Store (Coming Soon)

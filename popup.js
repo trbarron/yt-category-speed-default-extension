@@ -1,4 +1,4 @@
-// Popup JavaScript for YouTube Speed Controller
+// Popup JavaScript for Youtube Speed Sense
 
 class PopupController {
   constructor() {
@@ -43,7 +43,8 @@ class PopupController {
         ],
         defaultSpeed: 1.0,
         enabled: true,
-        openaiApiKey: ""
+        openaiApiKey: "",
+        embeddingThreshold: 0.4
       };
     } catch (error) {
       return {
@@ -63,7 +64,8 @@ class PopupController {
         ],
         defaultSpeed: 1.0,
         enabled: true,
-        openaiApiKey: ""
+        openaiApiKey: "",
+        embeddingThreshold: 0.4
       };
     }
   }
@@ -98,6 +100,16 @@ class PopupController {
         this.preferences.defaultSpeed = value;
       } else {
         e.target.value = this.preferences.defaultSpeed;
+      }
+    });
+
+    // Embedding threshold input
+    document.getElementById('embeddingThresholdInput').addEventListener('change', (e) => {
+      const value = parseFloat(e.target.value);
+      if (value >= 0.1 && value <= 1.0) {
+        this.preferences.embeddingThreshold = value;
+      } else {
+        e.target.value = this.preferences.embeddingThreshold || 0.4;
       }
     });
 
@@ -144,6 +156,7 @@ class PopupController {
   renderUI() {
     this.renderCategories();
     this.updateDefaultSpeed();
+    this.updateEmbeddingThreshold();
     this.updateApiKey();
   }
 
@@ -288,6 +301,10 @@ class PopupController {
 
   updateDefaultSpeed() {
     document.getElementById('defaultSpeedInput').value = this.preferences.defaultSpeed;
+  }
+
+  updateEmbeddingThreshold() {
+    document.getElementById('embeddingThresholdInput').value = this.preferences.embeddingThreshold || 0.4;
   }
 
   validatePreferences() {

@@ -20,6 +20,21 @@
       border-bottom: 2px solid #e9ecef;
     }
 
+    .header-content {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .header-logo {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
     .header h1 {
       margin: 0;
       color: #212529;
@@ -421,7 +436,10 @@
 </head>
 <body>
   <div class="header">
-    <h1>YouTube Speed Controller</h1>
+    <div class="header-content">
+      <img src="logo.png" alt="Logo" class="header-logo" onerror="this.style.display='none'">
+      <h1>Youtube Speed Sense</h1>
+    </div>
     <p>Automatically adjust playback speed based on video categories</p>
   </div>
 
@@ -437,7 +455,7 @@
   </div>
 
   <div class="api-section">
-    <h3>🤖 AI Configuration</h3>
+    <h3>AI Configuration</h3>
     <div class="api-help">
       Enter your OpenAI API key to enable intelligent video categorization using AI embeddings. 
       This will improve categorization accuracy for videos that don't match your keywords.
@@ -459,6 +477,14 @@
     <div class="default-speed">
       <label for="defaultSpeedInput">Default Speed (for unmatched videos):</label>
       <input type="number" id="defaultSpeedInput" class="speed-input" min="0.25" max="3" step="0.25" value="1.0">
+    </div>
+    
+    <div class="default-speed">
+      <label for="embeddingThresholdInput">AI Similarity Threshold:</label>
+      <input type="number" id="embeddingThresholdInput" class="speed-input" min="0.1" max="1.0" step="0.1" value="0.4">
+      <div class="keywords-help">
+        How similar a video must be to a category to match (0.1 = very loose, 1.0 = very strict). Lower values catch more videos but may be less accurate.
+      </div>
     </div>
   </div>
 

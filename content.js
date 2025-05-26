@@ -1,4 +1,4 @@
-// YouTube Speed Controller Content Script
+// Youtube Speed Sense Content Script
 
 class YouTubeSpeedController {
   constructor() {
@@ -10,8 +10,6 @@ class YouTubeSpeedController {
   }
 
   async init() {
-    console.log('YouTube Speed Controller: Initializing...');
-    
     // Load preferences
     await this.loadPreferences();
     
@@ -26,8 +24,6 @@ class YouTubeSpeedController {
     
     // Handle current video if any
     this.handleCurrentVideo();
-    
-    console.log('YouTube Speed Controller: Initialized successfully');
   }
 
   async loadPreferences() {
@@ -36,18 +32,15 @@ class YouTubeSpeedController {
       const result = await chrome.storage.sync.get(['preferences']);
       if (result.preferences) {
         this.preferences = result.preferences;
-        console.log('YouTube Speed Controller: Loaded preferences from storage');
         return;
       }
 
       // If no stored preferences, load defaults from background script
-      // This avoids direct file fetching in content script
       const response = await chrome.runtime.sendMessage({ action: 'getDefaultPreferences' });
       if (response && response.preferences) {
         this.preferences = response.preferences;
         // Save to storage for future use
         await chrome.storage.sync.set({ preferences: this.preferences });
-        console.log('YouTube Speed Controller: Loaded default preferences');
         return;
       }
 
@@ -55,7 +48,7 @@ class YouTubeSpeedController {
       throw new Error('Could not load preferences from any source');
       
     } catch (error) {
-      console.error('YouTube Speed Controller: Failed to load preferences:', error);
+      console.error('Youtube Speed Sense: Failed to load preferences:', error);
       // Fallback to basic preferences
       this.preferences = {
         categories: [
@@ -75,7 +68,6 @@ class YouTubeSpeedController {
         defaultSpeed: 1.0,
         enabled: true
       };
-      console.log('YouTube Speed Controller: Using fallback preferences');
     }
   }
 
@@ -101,7 +93,7 @@ class YouTubeSpeedController {
             sendResponse({ success: false, error: 'Unable to extract video metadata' });
           }
         } catch (error) {
-          console.error('YouTube Speed Controller: Error getting current video metadata:', error);
+          console.error('Youtube Speed Sense: Error getting current video metadata:', error);
           sendResponse({ success: false, error: error.message });
         }
         return false; // Synchronous response
@@ -111,24 +103,18 @@ class YouTubeSpeedController {
 
   setupVideoObserver() {
     // Watch for URL changes (YouTube is a SPA)
-    console.log('YouTube Speed Controller: Setting up URL change observer...');
     let lastUrl = location.href;
     new MutationObserver(() => {
       const url = location.href;
       if (url !== lastUrl) {
-        console.log(`YouTube Speed Controller: URL changed from ${lastUrl} to ${url}`);
         lastUrl = url;
         if (url.includes('/watch')) {
-          console.log('YouTube Speed Controller: URL includes /watch, scheduling handleCurrentVideo');
           setTimeout(() => this.handleCurrentVideo(), 1000);
-        } else {
-          console.log('YouTube Speed Controller: URL does not include /watch, not scheduling handleCurrentVideo');
         }
       }
     }).observe(document, { subtree: true, childList: true });
 
     // Also watch for video element changes
-    console.log('YouTube Speed Controller: Setting up video element observer...');
     this.observer = new MutationObserver((mutations) => {
       mutations.forEach((mutation) => {
         if (mutation.type === 'childList') {
@@ -140,15 +126,10 @@ class YouTubeSpeedController {
             const isSameVideo = currentVideoId === this.currentVideoId;
             
             if (!isAlreadyControlled && !isSameVideo) {
-              console.log('YouTube Speed Controller: New video element detected, calling handleCurrentVideo.');
               this.handleCurrentVideo();
-            } else if (isAlreadyControlled && isSameVideo) {
-              // Video is already controlled and it's the same video - no action needed
-              // console.log('YouTube Speed Controller: Video element observed, but already controlled and same video.');
             } else if (!isAlreadyControlled && isSameVideo) {
               // Same video but element not marked as controlled - mark it to prevent future triggers
               videoElement.setAttribute('data-speed-controlled', 'true');
-              // console.log('YouTube Speed Controller: Same video but element not marked - marking as controlled.');
             }
           }
         }
@@ -159,10 +140,6 @@ class YouTubeSpeedController {
       childList: true,
       subtree: true
     });
-    console.log('YouTube Speed Controller: Video element observer is now active.');
-
-    // Watch for manual speed changes by the user
-    // this.setupSpeedChangeDetection(); // This is already called in init, let's ensure it's not the issue by checking its logs if needed later.
   }
 
   setupSpeedChangeDetection() {
@@ -180,7 +157,7 @@ class YouTubeSpeedController {
             Math.abs(currentSpeed - this.lastAutoSpeed) > 0.05 &&
             !event.target.hasAttribute('data-speed-controlled-recent')) {
           
-          console.log(`YouTube Speed Controller: User manually changed speed to ${currentSpeed}x`);
+          console.log(`Youtube Speed Sense: User manually changed speed to ${currentSpeed}x`);
           this.userManuallyChangedSpeed = true;
           
           // Reset the flag after some time to allow auto-adjustment on new videos
@@ -194,45 +171,37 @@ class YouTubeSpeedController {
 
   async handleCurrentVideo() {
     if (this.isVideoBeingProcessed) {
-      console.log('YouTube Speed Controller: handleCurrentVideo - Already processing a video. Exiting.');
       return;
     }
     this.isVideoBeingProcessed = true;
-    console.log('YouTube Speed Controller: handleCurrentVideo called, processing lock acquired.');
 
     try {
       if (!this.preferences?.enabled) {
-        console.log('YouTube Speed Controller: Extension is disabled in preferences. Exiting handleCurrentVideo.');
         return;
       }
-      console.log('YouTube Speed Controller: Extension is enabled.');
 
       const videoId = this.extractVideoId();
-      console.log(`YouTube Speed Controller: Extracted videoId: ${videoId}`);
       
       if (!videoId) {
-        console.log('YouTube Speed Controller: No videoId found. Exiting handleCurrentVideo.');
         return;
       }
       
       if (videoId === this.currentVideoId) {
-        console.log(`YouTube Speed Controller: videoId ${videoId} is same as currentVideoId ${this.currentVideoId}. Exiting handleCurrentVideo to prevent reprocessing unless forced.`);
         return; 
       }
-      console.log(`YouTube Speed Controller: New videoId ${videoId} (was ${this.currentVideoId}). Proceeding...`);
 
       this.currentVideoId = videoId; 
       this.userManuallyChangedSpeed = false;
-      console.log(`YouTube Speed Controller: Set currentVideoId to ${this.currentVideoId}, reset userManuallyChangedSpeed flag.`);
       
       await this.waitForVideoMetadata();
       
       await this.waitForYouTubePlayer();
-      console.log('YouTube Speed Controller: YouTube player ready.');
+      
+      // Add a small delay to ensure all page elements are fully loaded
+      await new Promise(resolve => setTimeout(resolve, 500));
       
       const metadata = this.extractVideoMetadata();
       if (!metadata) {
-        console.log('YouTube Speed Controller: Failed to extract metadata (metadata is null). Exiting handleCurrentVideo.');
         return;
       }
 
@@ -240,23 +209,19 @@ class YouTubeSpeedController {
       
       if (category) {
         const targetSpeed = category.speed;
-        console.log(`YouTube Speed Controller: Category "${category.name}" found. Target speed: ${targetSpeed}x`);
+        console.log(`Youtube Speed Sense: Setting speed to ${targetSpeed}x for category "${category.name}"`);
         await this.setPlaybackSpeed(targetSpeed);
-        console.log(`YouTube Speed Controller: Speed set to ${targetSpeed}x for category "${category.name}"`);
       } else {
-        console.log('YouTube Speed Controller: No specific category matched (Stage 1 keyword or Stage 2 LLM). Leaving playback speed unchanged.');
         // Mark video as controlled even when no category matches to prevent repeated processing
         const video = document.querySelector('video');
         if (video) {
           video.setAttribute('data-speed-controlled', 'true');
-          console.log('YouTube Speed Controller: Marked video as controlled (no category match).');
         }
       }
     } catch (error) {
-      console.error('YouTube Speed Controller: Error in handleCurrentVideo:', error);
+      console.error('Youtube Speed Sense: Error in handleCurrentVideo:', error);
     } finally {
       this.isVideoBeingProcessed = false;
-      console.log('YouTube Speed Controller: handleCurrentVideo finished, processing lock released.');
     }
   }
 
@@ -266,27 +231,21 @@ class YouTubeSpeedController {
   }
 
   async waitForVideoMetadata() {
-    console.log('YouTube Speed Controller: waitForVideoMetadata started.');
     return new Promise((resolve) => {
       let attempts = 0;
       const maxAttempts = 20; // Try for 10 seconds (20 * 500ms)
       const checkMetadata = () => {
         attempts++;
-        const titleElement = document.querySelector('h1.ytd-watch-metadata yt-formatted-string, .slim-video-metadata-title, #video-title, .title.ytd-video-primary-info-renderer'); // Added mobile/alternative selectors
-        const descriptionElement = document.querySelector('#description-text, #description, .content.ytd-video-secondary-info-renderer'); // Added mobile/alternative selectors
+        const titleElement = document.querySelector('h1.ytd-watch-metadata yt-formatted-string, .slim-video-metadata-title, #video-title, .title.ytd-video-primary-info-renderer');
         
         const titleText = titleElement?.textContent?.trim();
-        // Description is less critical for initial check, title is usually enough to know page is ready
 
         if (titleText) {
-          console.log(`YouTube Speed Controller: Found title after ${attempts} attempts: "${titleText.substring(0,50)}..."`);
           resolve();
         } else if (attempts >= maxAttempts) {
-          console.error('YouTube Speed Controller: Timed out waiting for video metadata (title element not found after 10s).');
-          console.log('YouTube Speed Controller: Last checked selectors for title:', 'h1.ytd-watch-metadata yt-formatted-string, .slim-video-metadata-title, #video-title, .title.ytd-video-primary-info-renderer');
-          resolve(); // Resolve anyway to prevent blocking, error will be handled by metadata extraction failing
+          console.error('Youtube Speed Sense: Timed out waiting for video metadata');
+          resolve(); // Resolve anyway to prevent blocking
         } else {
-          // console.log(`YouTube Speed Controller: Metadata attempt ${attempts} failed. Title: ${titleElement}, Desc: ${descriptionElement}`);
           setTimeout(checkMetadata, 500);
         }
       };
@@ -295,8 +254,6 @@ class YouTubeSpeedController {
   }
 
   extractVideoMetadata() {
-    console.log('YouTube Speed Controller: extractVideoMetadata called.');
-    
     // Modern YouTube title selectors (2024)
     const titleElement = document.querySelector([
       'h1.ytd-watch-metadata yt-formatted-string',
@@ -310,13 +267,19 @@ class YouTubeSpeedController {
     
     // Enhanced description selectors for current YouTube layouts (2024)
     const descriptionElement = document.querySelector([
-      // Primary modern selectors
+      // Primary modern selectors (most likely to work)
       'ytd-expandable-video-description-body-renderer #description-text',
       'ytd-expandable-video-description-body-renderer .yt-core-attributed-string',
       'ytd-expandable-video-description-body-renderer span[dir="auto"]',
       '#description-inline-expander .yt-core-attributed-string',
       '#description-inline-expander span[dir="auto"]',
       '#description-inline-expander #description-text',
+      
+      // New 2024 selectors for description
+      '#description-inner #description-text',
+      '#description-inner .yt-core-attributed-string',
+      'ytd-text-inline-expander #description-text',
+      'ytd-text-inline-expander .yt-core-attributed-string',
       
       // Alternative selectors
       '#attributed-snippet-text',
@@ -336,51 +299,109 @@ class YouTubeSpeedController {
 
     // Modern channel selectors
     const channelElement = document.querySelector([
+      // Primary modern selectors
       '#channel-name a',
       '#owner #channel-name a',
       '.ytd-channel-name a',
       '#text.ytd-channel-name a',
+      
+      // Additional modern selectors for 2024
+      'ytd-video-owner-renderer #channel-name a',
+      'ytd-video-owner-renderer .ytd-channel-name a',
+      '#owner-container #channel-name a',
+      '#upload-info #channel-name a',
+      
+      // Alternative selectors
       '.slim-owner-channel-name',
-      '.owner-name'
+      '.owner-name',
+      '[href*="/channel/"]',
+      '[href*="/@"]'
     ].join(', '));
 
+    // Extract additional metadata
+    const viewCountElement = document.querySelector([
+      '#info-container #count .view-count',
+      '.view-count',
+      '#info .view-count',
+      'ytd-video-view-count-renderer .view-count'
+    ].join(', '));
+
+    const durationElement = document.querySelector([
+      '.ytp-time-duration',
+      '.video-stream .ytp-time-duration',
+      '#movie_player .ytp-time-duration'
+    ].join(', '));
+
+    // Try to extract video tags from page source or meta tags
+    const metaKeywords = document.querySelector('meta[name="keywords"]');
+    const metaDescription = document.querySelector('meta[name="description"]');
+    
+    // Extract video ID for potential API calls
+    const videoId = this.extractVideoId();
+    
+    // Get thumbnail URL
+    const thumbnailUrl = this.extractThumbnailUrl(videoId);
+
     const title = titleElement?.textContent?.trim() || '';
-    const description = descriptionElement?.textContent?.trim() || '';
+    let description = '';
+    if (descriptionElement) {
+      // Try different text extraction methods
+      description = descriptionElement.textContent?.trim() || 
+                   descriptionElement.innerText?.trim() || 
+                   descriptionElement.innerHTML?.replace(/<[^>]*>/g, '').trim() || '';
+    }
+    
+    // If still no description, try to find it in a different way
+    if (!description) {
+      // Try to find description in script tags or data attributes
+      const scriptTags = document.querySelectorAll('script');
+      for (const script of scriptTags) {
+        if (script.textContent && script.textContent.includes('"description"')) {
+          try {
+            // Look for description in YouTube's initial data
+            const match = script.textContent.match(/"description":\s*"([^"]+)"/);
+            if (match && match[1]) {
+              description = match[1].replace(/\\n/g, '\n').replace(/\\"/g, '"');
+              break;
+            }
+          } catch (error) {
+            // Continue searching
+          }
+        }
+      }
+    }
     const channel = channelElement?.textContent?.trim() || '';
     const url = window.location.href;
-
-    // Enhanced debugging with element inspection
-    console.log('YouTube Speed Controller: DOM Element Debug Info:', {
-      titleElement: {
-        found: !!titleElement,
-        selector: titleElement ? this.getElementSelector(titleElement) : 'none',
-        text: title ? title.substring(0, 100) + (title.length > 100 ? '...' : '') : '(not found)'
-      },
-      descriptionElement: {
-        found: !!descriptionElement,
-        selector: descriptionElement ? this.getElementSelector(descriptionElement) : 'none',
-        text: description ? description.substring(0, 200) + (description.length > 200 ? '...' : '') : '(not found)',
-        fullLength: description.length
-      },
-      channelElement: {
-        found: !!channelElement,
-        selector: channelElement ? this.getElementSelector(channelElement) : 'none',
-        text: channel || '(not found)'
+    const viewCount = viewCountElement?.textContent?.trim() || '';
+    const duration = durationElement?.textContent?.trim() || '';
+    
+    // Only use meta keywords/description if they appear to be relevant to current video
+    // Check if meta description contains the video title (indicating it's current)
+    let keywords = '';
+    let metaDesc = '';
+    
+    if (metaKeywords?.content && title) {
+      const metaKeywordsContent = metaKeywords.content.toLowerCase();
+      const titleWords = title.toLowerCase().split(' ').filter(word => word.length > 3);
+      const hasRelevantKeywords = titleWords.some(word => metaKeywordsContent.includes(word));
+      
+      if (hasRelevantKeywords) {
+        keywords = metaKeywords.content;
       }
-    });
-
-    console.log('YouTube Speed Controller: Extracted Metadata Values:', {
-        title: title ? title.substring(0,100) + (title.length > 100 ? '...' : '') : '(not found)',
-        titleLength: title.length,
-        description: description ? description.substring(0,200) + (description.length > 200 ? '...' : '') : '(not found)',
-        descriptionLength: description.length,
-        channel: channel || '(not found)',
-        channelLength: channel.length,
-        url: url
-    });
+    }
+    
+    if (metaDescription?.content && title) {
+      const metaDescContent = metaDescription.content.toLowerCase();
+      const titleWords = title.toLowerCase().split(' ').filter(word => word.length > 3);
+      const hasRelevantDesc = titleWords.some(word => metaDescContent.includes(word));
+      
+      if (hasRelevantDesc) {
+        metaDesc = metaDescription.content;
+      }
+    }
     
     if (!title) {
-      console.error('YouTube Speed Controller: CRITICAL - Title could not be extracted. Categorization will likely fail or be inaccurate.');
+      console.error('Youtube Speed Sense: Could not extract video title');
       return null;
     }
 
@@ -388,8 +409,33 @@ class YouTubeSpeedController {
       title: title,
       description: description,
       channel: channel,
-      url: url
+      url: url,
+      videoId: videoId,
+      viewCount: viewCount,
+      duration: duration,
+      keywords: keywords,
+      metaDescription: metaDesc,
+      thumbnailUrl: thumbnailUrl
     };
+  }
+
+  // Helper method to extract thumbnail URL
+  extractThumbnailUrl(videoId) {
+    if (!videoId) return null;
+    
+    // Try to find thumbnail from page first
+    const thumbnailElement = document.querySelector([
+      'meta[property="og:image"]',
+      'meta[name="twitter:image"]',
+      'link[rel="image_src"]'
+    ].join(', '));
+    
+    if (thumbnailElement) {
+      return thumbnailElement.content || thumbnailElement.href;
+    }
+    
+    // Fallback to YouTube thumbnail URL pattern
+    return `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`;
   }
 
   // Helper method to get element selector for debugging
@@ -411,134 +457,139 @@ class YouTubeSpeedController {
         }
       } catch (error) {
         // If className processing fails, just skip it
-        console.log('YouTube Speed Controller: Could not process className for element:', element.tagName);
+        console.log('Youtube Speed Sense: Could not process className for element:', element.tagName);
       }
     }
     return selector;
   }
 
   async categorizeVideo(metadata) {
-    console.log('YouTube Speed Controller: Starting video categorization (Staged Approach)...');
-    console.log('YouTube Speed Controller: Video metadata:', {
-      title: metadata.title,
-      channel: metadata.channel,
-      description: metadata.description ? metadata.description.substring(0, 200) + '...' : '(no description)',
-      url: metadata.url
-    });
-
     if (!this.preferences?.categories?.length) {
-      console.log('YouTube Speed Controller: No categories configured. Using default speed.');
       return null;
     }
 
-    const videoText = `${metadata.title} ${metadata.description} ${metadata.channel}`.toLowerCase();
-    console.log('YouTube Speed Controller: Combined text for matching (first 600 chars):', videoText.substring(0, 600) + (videoText.length > 600 ? '...' : ''));
-
-    // --- Stage 1: Direct Keyword Match ---
-    console.log('YouTube Speed Controller: Stage 1 - Attempting Direct Keyword Match...');
+    // Stage 1: Direct keyword matching (fast, reliable)
     for (const category of this.preferences.categories) {
-      if (category.keywords && category.keywords.length > 0) {
-        for (const keyword of category.keywords) {
-          // Use word boundaries to match whole words only
-          const keywordRegex = new RegExp(`\\b${keyword.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
-          if (keywordRegex.test(videoText)) {
-            console.log(`YouTube Speed Controller: ✅ Stage 1 HIT! Keyword "${keyword}" found as whole word for category "${category.name}".`);
-            return category;
-          }
+      if (!category.keywords?.length) continue;
+      
+      for (const keyword of category.keywords) {
+        const keywordRegex = new RegExp(`\\b${keyword.toLowerCase()}\\b`, 'i');
+        
+        // Enhanced text for matching
+        const enhancedText = this.buildEnhancedVideoText(metadata);
+        
+        if (keywordRegex.test(enhancedText)) {
+          // Debug: Show exactly where the match was found
+          console.log(`Youtube Speed Sense: ✅ Stage 1 HIT! Keyword "${keyword}" found for category "${category.name}".`);
+          
+          // Show which component contains the match
+          const titleMatch = metadata.title && keywordRegex.test(metadata.title.toLowerCase());
+          const descMatch = metadata.description && keywordRegex.test(metadata.description.toLowerCase());
+          const channelMatch = metadata.channel && keywordRegex.test(metadata.channel.toLowerCase());
+          const keywordsMatch = metadata.keywords && keywordRegex.test(metadata.keywords.toLowerCase());
+          const metaDescMatch = metadata.metaDescription && keywordRegex.test(metadata.metaDescription.toLowerCase());
+          
+          const matchSources = [];
+          if (titleMatch) matchSources.push('title');
+          if (descMatch) matchSources.push('description');
+          if (channelMatch) matchSources.push('channel');
+          if (keywordsMatch) matchSources.push('meta-keywords');
+          if (metaDescMatch) matchSources.push('meta-description');
+          
+          console.log(`Youtube Speed Sense: Match found in: ${matchSources.join(', ')}`);
+          
+          return category;
         }
       }
     }
-    console.log('YouTube Speed Controller: Stage 1 - No direct keyword match found.');
 
-    // --- Stage 2: LLM Embedding Categorization ---
-    console.log('YouTube Speed Controller: Stage 2 - Proceeding to LLM Embedding...');
-    
-    // Check if OpenAI API key is available
-    if (!this.preferences.openaiApiKey) {
-      console.log('YouTube Speed Controller: No OpenAI API key configured. Skipping LLM embedding categorization.');
-      return null;
-    }
-
-    // Debug API key
-    const apiKey = this.preferences.openaiApiKey;
-    console.log('YouTube Speed Controller: API Key Debug Info:', {
-      hasKey: !!apiKey,
-      keyLength: apiKey ? apiKey.length : 0,
-      startsWithSk: apiKey ? apiKey.startsWith('sk-') : false,
-      firstChars: apiKey ? apiKey.substring(0, 10) + '...' : 'none',
-      keyType: typeof apiKey
-    });
-
-    try {
-      const embeddingMatch = await this.categorizeWithEmbeddings(metadata, videoText);
+    // Stage 2: OpenAI embedding similarity (intelligent, context-aware)
+    if (this.preferences.openaiApiKey) {
+      const embeddingMatch = await this.categorizeWithEmbeddings(metadata, this.buildEnhancedVideoText(metadata));
       if (embeddingMatch) {
-        console.log(`YouTube Speed Controller: ✅ Stage 2 HIT! LLM embedding matched category "${embeddingMatch.name}" with similarity ${embeddingMatch.similarity.toFixed(3)}.`);
         return embeddingMatch;
-      } else {
-        console.log('YouTube Speed Controller: Stage 2 - No LLM embedding match found above threshold.');
-      }
-    } catch (error) {
-      console.error('YouTube Speed Controller: Stage 2 LLM embedding failed:', error);
-    }
-
-    console.log('YouTube Speed Controller: Both Stage 1 and Stage 2 failed. No category match found.');
-    return null; 
-  }
-
-  async categorizeWithEmbeddings(metadata, videoText) {
-    console.log('YouTube Speed Controller: Starting LLM embedding categorization...');
-    
-    // Ensure category embeddings are cached
-    await this.ensureCategoryEmbeddings();
-    
-    // Generate embedding for the video content
-    const videoEmbedding = await this.getVideoEmbedding(metadata, videoText);
-    if (!videoEmbedding) {
-      console.log('YouTube Speed Controller: Failed to generate video embedding.');
-      return null;
-    }
-    
-    // Calculate similarities with all categories
-    const similarities = [];
-    for (const category of this.preferences.categories) {
-      if (category.embedding) {
-        const similarity = this.cosineSimilarity(videoEmbedding, category.embedding);
-        similarities.push({
-          category,
-          similarity,
-          name: category.name
-        });
-        console.log(`YouTube Speed Controller: Similarity with "${category.name}": ${similarity.toFixed(3)}`);
       }
     }
-    
-    // Sort by similarity and apply threshold
-    similarities.sort((a, b) => b.similarity - a.similarity);
-    const threshold = 0.7; // Configurable threshold for similarity matching
-    
-    const bestMatch = similarities[0];
-    if (bestMatch && bestMatch.similarity >= threshold) {
-      console.log(`YouTube Speed Controller: Best embedding match: "${bestMatch.name}" (${bestMatch.similarity.toFixed(3)} >= ${threshold})`);
-      return bestMatch.category;
-    }
-    
-    console.log(`YouTube Speed Controller: No embedding match above threshold ${threshold}. Best was: "${bestMatch?.name}" (${bestMatch?.similarity.toFixed(3) || 'N/A'})`);
+
     return null;
   }
 
+  // Helper method to build enhanced text for categorization
+  buildEnhancedVideoText(metadata) {
+    let text = `${metadata.title} ${metadata.description} ${metadata.channel}`;
+    
+    // Add keywords from meta tags
+    if (metadata.keywords) {
+      text += ` ${metadata.keywords}`;
+    }
+    
+    // Add meta description
+    if (metadata.metaDescription) {
+      text += ` ${metadata.metaDescription}`;
+    }
+    
+    return text.toLowerCase();
+  }
+
+  async categorizeWithEmbeddings(metadata, videoText) {
+    try {
+      // Ensure category embeddings are computed
+      await this.ensureCategoryEmbeddings();
+      
+      // Get video embedding
+      const videoEmbedding = await this.getVideoEmbedding(metadata, videoText);
+      if (!videoEmbedding) {
+        return null;
+      }
+      
+      // Calculate similarities
+      const similarities = this.preferences.categories.map(category => ({
+        name: category.name,
+        speed: category.speed,
+        similarity: this.cosineSimilarity(videoEmbedding, category.embedding)
+      }));
+      
+      // Sort by similarity and apply threshold
+      similarities.sort((a, b) => b.similarity - a.similarity);
+      const threshold = this.preferences.embeddingThreshold || 0.4; // Use preference or fallback to 0.4
+      
+      // Show all categories above threshold
+      const aboveThreshold = similarities.filter(s => s.similarity >= threshold);
+      if (aboveThreshold.length > 0) {
+        console.log(`Youtube Speed Sense: Categories above threshold (${threshold}):`, 
+          aboveThreshold.map(s => `"${s.name}": ${s.similarity.toFixed(3)}`).join(', '));
+      }
+      
+      const bestMatch = similarities[0];
+      if (bestMatch && bestMatch.similarity >= threshold) {
+        if (aboveThreshold.length > 1) {
+          console.log(`Youtube Speed Sense: ✅ Multiple matches found! Choosing highest: "${bestMatch.name}" (${bestMatch.similarity.toFixed(3)})`);
+        } else {
+          console.log(`Youtube Speed Sense: ✅ Single embedding match: "${bestMatch.name}" (${bestMatch.similarity.toFixed(3)} >= ${threshold})`);
+        }
+        return bestMatch;
+      }
+      
+      return null;
+    } catch (error) {
+      console.error('Youtube Speed Sense: Error in embedding categorization:', error);
+      return null;
+    }
+  }
+
   async ensureCategoryEmbeddings() {
-    console.log('YouTube Speed Controller: Ensuring category embeddings are cached...');
+    console.log('Youtube Speed Sense: Ensuring category embeddings are cached...');
     
     for (const category of this.preferences.categories) {
       if (!category.embedding) {
-        console.log(`YouTube Speed Controller: Generating embedding for category "${category.name}"...`);
+        console.log(`Youtube Speed Sense: Generating embedding for category "${category.name}"...`);
         const categoryText = this.buildCategoryText(category);
         category.embedding = await this.getEmbedding(categoryText);
         
         if (category.embedding) {
-          console.log(`YouTube Speed Controller: ✅ Generated embedding for "${category.name}"`);
+          console.log(`Youtube Speed Sense: ✅ Generated embedding for "${category.name}"`);
         } else {
-          console.log(`YouTube Speed Controller: ❌ Failed to generate embedding for "${category.name}"`);
+          console.log(`Youtube Speed Sense: ❌ Failed to generate embedding for "${category.name}"`);
         }
       }
     }
@@ -565,7 +616,7 @@ class YouTubeSpeedController {
     ].join('. ');
     
     // Debug logging to show component breakdown
-    console.log(`YouTube Speed Controller: Embedding text breakdown:`, {
+    console.log(`Youtube Speed Sense: Embedding text breakdown:`, {
       titleLength: metadata.title ? metadata.title.length : 0,
       channelLength: metadata.channel ? metadata.channel.length : 0,
       descriptionLength: descriptionText.length,
@@ -575,7 +626,7 @@ class YouTubeSpeedController {
       descriptionPreview: descriptionText.substring(0, 100) + (descriptionText.length > 100 ? '...' : '')
     });
     
-    console.log(`YouTube Speed Controller: Generating embedding for video: "${metadata.title.substring(0, 50)}..." (${videoDescription.length} chars total)`);
+    console.log(`Youtube Speed Sense: Generating embedding for video: "${metadata.title.substring(0, 50)}..." (${videoDescription.length} chars total)`);
     return await this.getEmbedding(videoDescription);
   }
 
@@ -602,7 +653,7 @@ class YouTubeSpeedController {
       return data.data[0].embedding;
       
     } catch (error) {
-      console.error('YouTube Speed Controller: OpenAI embedding request failed:', error);
+      console.error('Youtube Speed Sense: OpenAI embedding request failed:', error);
       return null;
     }
   }
@@ -648,7 +699,7 @@ class YouTubeSpeedController {
     const finalScore = totalKeywords > 0 ? score / totalKeywords : 0;
     
     if (matchedKeywords.length > 0) {
-      console.log(`YouTube Speed Controller: (calculateCategoryScore) Keyword matches:`, {
+      console.log(`Youtube Speed Sense: (calculateCategoryScore) Keyword matches:`, {
         categoryKeywords: keywords,
         totalKeywords: totalKeywords,
         matchedKeywords: matchedKeywords,
@@ -661,129 +712,85 @@ class YouTubeSpeedController {
   }
 
   async setPlaybackSpeed(speed) {
+    if (this.userManuallyChangedSpeed) {
+      console.log(`Youtube Speed Sense: User manually changed speed recently, skipping auto-adjustment to ${speed}x`);
+      return;
+    }
+
     const video = document.querySelector('video');
     if (!video) {
-      console.log('YouTube Speed Controller: No video element found in setPlaybackSpeed');
-      return;
-    }
-    // Mark the video as having an attempt to control its speed *before* checks
-    // This helps the MutationObserver to ignore it sooner.
-    video.setAttribute('data-speed-controlled', 'true'); 
-    console.log('YouTube Speed Controller: Marked video with data-speed-controlled.');
-
-    // Check if user manually changed speed recently
-    if (this.userManuallyChangedSpeed) {
-      console.log(`YouTube Speed Controller: Skipping auto-adjustment - user manually changed speed recently`);
+      console.error('Youtube Speed Sense: No video element found');
       return;
     }
 
-    const currentSpeed = video.playbackRate;
-    console.log(`YouTube Speed Controller: Current speed: ${currentSpeed}x, Target speed: ${speed}x`);
-
-    // Check if current speed is already close to target (tolerance of 0.05)
-    if (Math.abs(currentSpeed - speed) < 0.05) {
-      console.log(`YouTube Speed Controller: Speed already at target (${currentSpeed}x ≈ ${speed}x)`);
+    // Check if speed is already set (within tolerance)
+    if (Math.abs(video.playbackRate - speed) < 0.05) {
       return;
     }
 
-    // Track that we're making an automatic change
-    this.lastAutoSetSpeed = speed;
-
-    let success = false;
-
-    // Method 1: Try YouTube Player API
     try {
-      const player = document.querySelector('#movie_player');
-      if (player && typeof player.setPlaybackRate === 'function') {
-        player.setPlaybackRate(speed);
-        console.log(`YouTube Speed Controller: Set speed via Player API to ${speed}x`);
-        success = true;
+      // Method 1: Direct API (most reliable)
+      const success = await this.setSpeedViaYouTubeAPI(speed);
+      if (success) {
+        this.lastAutoSpeed = speed;
+        video.setAttribute('data-speed-controlled', 'true');
+        video.setAttribute('data-speed-controlled-recent', 'true');
+        setTimeout(() => video.removeAttribute('data-speed-controlled-recent'), 1000);
+        return;
       }
-    } catch (error) {
-      console.log('YouTube Speed Controller: Player API method failed:', error);
-    }
 
-    // Method 2: Try UI interaction (most reliable for syncing)
-    if (!success) {
-      try {
-        const uiSuccess = await this.setSpeedViaUIInteraction(speed);
-        if (uiSuccess) {
-          console.log(`YouTube Speed Controller: Set speed via UI interaction to ${speed}x`);
-          success = true;
-        }
-      } catch (error) {
-        console.log('YouTube Speed Controller: UI interaction method failed:', error);
+      // Method 2: UI interaction (fallback)
+      const uiSuccess = await this.setSpeedViaUIInteraction(speed);
+      if (uiSuccess) {
+        this.lastAutoSpeed = speed;
+        video.setAttribute('data-speed-controlled', 'true');
+        video.setAttribute('data-speed-controlled-recent', 'true');
+        setTimeout(() => video.removeAttribute('data-speed-controlled-recent'), 1000);
+        return;
       }
-    }
 
-    // Method 3: Try keyboard shortcuts
-    if (!success) {
-      try {
-        const keyboardSuccess = await this.setSpeedViaKeyboardShortcuts(speed);
-        if (keyboardSuccess) {
-          console.log(`YouTube Speed Controller: Set speed via keyboard shortcuts to ${speed}x`);
-          success = true;
-        }
-      } catch (error) {
-        console.log('YouTube Speed Controller: Keyboard shortcuts method failed:', error);
+      // Method 3: Keyboard shortcuts (fallback)
+      const keyboardSuccess = await this.setSpeedViaKeyboardShortcuts(speed);
+      if (keyboardSuccess) {
+        this.lastAutoSpeed = speed;
+        video.setAttribute('data-speed-controlled', 'true');
+        video.setAttribute('data-speed-controlled-recent', 'true');
+        setTimeout(() => video.removeAttribute('data-speed-controlled-recent'), 1000);
+        return;
       }
-    }
 
-    // Method 4: Direct video element manipulation (fallback)
-    if (!success) {
-      try {
-        video.playbackRate = speed;
-        console.log(`YouTube Speed Controller: Set speed via direct video manipulation to ${speed}x`);
-        success = true;
-      } catch (error) {
-        console.log('YouTube Speed Controller: Direct video manipulation failed:', error);
-      }
-    }
-
-    // Method 5: Try to sync UI after a delay
-    if (success) {
+      // Method 4: Direct video element manipulation (last resort)
+      video.playbackRate = speed;
+      this.lastAutoSpeed = speed;
+      video.setAttribute('data-speed-controlled', 'true');
+      video.setAttribute('data-speed-controlled-recent', 'true');
+      setTimeout(() => video.removeAttribute('data-speed-controlled-recent'), 1000);
+      
+      // Try to sync UI after a delay
       setTimeout(() => {
         this.syncYouTubeUI(speed);
       }, 500);
+
+    } catch (error) {
+      console.error('Youtube Speed Sense: Error setting playback speed:', error);
     }
   }
 
   setSpeedViaYouTubeAPI(speed) {
     try {
-      // Try to access YouTube's player instance
-      const player = window.yt?.player?.getPlayerByElement?.(document.querySelector('video'));
+      const player = document.querySelector('#movie_player');
       if (player && typeof player.setPlaybackRate === 'function') {
         player.setPlaybackRate(speed);
-        return true;
-      }
-
-      // Alternative: Try accessing via ytInitialPlayerResponse
-      if (window.ytplayer && window.ytplayer.config) {
-        const playerId = window.ytplayer.config.attrs?.id;
-        if (playerId) {
-          const playerElement = document.getElementById(playerId);
-          if (playerElement && typeof playerElement.setPlaybackRate === 'function') {
-            playerElement.setPlaybackRate(speed);
-            return true;
-          }
+        
+        // Verify the speed was actually set
+        const video = document.querySelector('video');
+        if (video && Math.abs(video.playbackRate - speed) < 0.1) {
+          return true;
         }
       }
-
-      // Try the global YT API if available
-      if (window.YT && window.YT.get) {
-        const players = window.YT.get();
-        if (players && players.length > 0) {
-          const player = players[0];
-          if (typeof player.setPlaybackRate === 'function') {
-            player.setPlaybackRate(speed);
-            return true;
-          }
-        }
-      }
-
       return false;
     } catch (error) {
-      console.log('YouTube API method failed:', error);
+      console.error('Youtube Speed Sense: YouTube API method failed:', error);
       return false;
     }
   }
@@ -829,7 +836,6 @@ class YouTubeSpeedController {
 
   // Enhanced method to wait for YouTube player to be ready
   async waitForYouTubePlayer() {
-    console.log('YouTube Speed Controller: waitForYouTubePlayer started.');
     return new Promise((resolve) => {
       let attempts = 0;
       const maxAttempts = 20; // Try for 10 seconds (20 * 500ms, as player should be quicker than metadata)
@@ -840,15 +846,14 @@ class YouTubeSpeedController {
         const hasPlayerAPI = window.yt?.player || window.YT?.Player || window.ytplayer?.config || document.getElementById('movie_player');
         
         if (videoElement && hasPlayerAPI) {
-          console.log(`YouTube Speed Controller: Found video element and player API after ${attempts} attempts.`);
           resolve();
         } else if (attempts >= maxAttempts) {
-          console.error('YouTube Speed Controller: Timed out waiting for YouTube player (video element or player API not found after 10s).');
-          if (!videoElement) console.log('YouTube Speed Controller: waitForYouTubePlayer - video element still not found.');
-          if (!hasPlayerAPI) console.log('YouTube Speed Controller: waitForYouTubePlayer - player API still not found.');
+          console.error('Youtube Speed Sense: Timed out waiting for YouTube player (video element or player API not found after 10s).');
+          if (!videoElement) console.log('Youtube Speed Sense: waitForYouTubePlayer - video element still not found.');
+          if (!hasPlayerAPI) console.log('Youtube Speed Sense: waitForYouTubePlayer - player API still not found.');
           resolve(); // Resolve anyway to prevent blocking, subsequent steps might handle the failure.
         } else {
-          // console.log(`YouTube Speed Controller: Player attempt ${attempts} failed. Video: ${!!videoElement}, API: ${!!hasPlayerAPI}`);
+          // console.log(`Youtube Speed Sense: Player attempt ${attempts} failed. Video: ${!!videoElement}, API: ${!!hasPlayerAPI}`);
           setTimeout(checkPlayer, 500);
         }
       };
@@ -875,6 +880,22 @@ class YouTubeSpeedController {
       const currentIndex = standardSpeeds.findIndex(speed => Math.abs(speed - currentSpeed) < 0.05);
       const targetIndex = standardSpeeds.findIndex(speed => Math.abs(speed - targetSpeed) < 0.05);
       
+      console.log(`Youtube Speed Sense: Keyboard shortcuts debug:`, {
+        currentSpeed,
+        targetSpeed,
+        currentIndex,
+        targetIndex,
+        speedDiff,
+        videoElement: !!video,
+        videoPlaybackRate: video.playbackRate,
+        standardSpeeds
+      });
+      
+      // Double-check: Let's also verify what YouTube's UI shows
+      const speedDisplay = document.querySelector('.ytp-settings-button')?.getAttribute('aria-label') || 
+                          document.querySelector('.ytp-menuitem[aria-checked="true"]')?.textContent ||
+                          'unknown';
+      
       // If either speed is not in standard speeds, fall back to step calculation
       if (currentIndex === -1 || targetIndex === -1) {
         const steps = Math.round(Math.abs(speedDiff) / 0.25);
@@ -887,8 +908,6 @@ class YouTubeSpeedController {
       const isIncrease = targetIndex > currentIndex;
       
       if (steps === 0) return true;
-      
-      console.log(`YouTube Speed Controller: Using keyboard shortcuts - ${steps} steps ${isIncrease ? 'up' : 'down'} from ${currentSpeed}x to ${targetSpeed}x`);
       
       return await this.simulateKeyboardSteps(steps, isIncrease, video);
       
@@ -903,13 +922,17 @@ class YouTubeSpeedController {
       // Focus the video element first
       video.focus();
       
+      const initialSpeed = video.playbackRate;
+      let currentSpeed = initialSpeed;
+      
       // Simulate the appropriate number of key presses
       for (let i = 0; i < steps; i++) {
-        const key = isIncrease ? '.' : ',';
+        // Use the correct YouTube keyboard shortcuts: '>' for increase, '<' for decrease
+        const key = isIncrease ? '>' : '<';
         const code = isIncrease ? 'Period' : 'Comma';
         const keyCode = isIncrease ? 190 : 188;
         
-        // Create proper KeyboardEvent
+        // Create a single, clean keyboard event
         const event = new KeyboardEvent('keydown', {
           key: key,
           code: code,
@@ -921,20 +944,27 @@ class YouTubeSpeedController {
           composed: true
         });
         
-        // Dispatch to both document and video element
+        // Dispatch to document only (most reliable for YouTube)
         document.dispatchEvent(event);
-        video.dispatchEvent(event);
         
-        // Small delay between key presses to ensure they register
-        if (i < steps - 1) {
-          await new Promise(resolve => setTimeout(resolve, 100));
-        }
+        // Wait for YouTube to process the keystroke
+        await new Promise(resolve => setTimeout(resolve, 200));
+        
+        // Check speed after this step
+        const newSpeed = video.playbackRate;
+        
+        // Update current speed for next iteration
+        currentSpeed = newSpeed;
       }
       
-      // Wait a bit for the changes to take effect
-      await new Promise(resolve => setTimeout(resolve, 200));
+      // Wait a bit for final changes to take effect
+      await new Promise(resolve => setTimeout(resolve, 100));
+      
+      const finalSpeed = video.playbackRate;
+      console.log(`Youtube Speed Sense: Final speed after keyboard simulation: ${finalSpeed}x`);
       
       return true;
+      
     } catch (error) {
       console.log('Keyboard step simulation failed:', error);
       return false;
@@ -943,116 +973,77 @@ class YouTubeSpeedController {
 
   async setSpeedViaUIInteraction(targetSpeed) {
     try {
-      const video = document.querySelector('video');
-      if (!video) return false;
-
-      const currentSpeed = video.playbackRate;
-      
-      // If already at target speed, return success
-      if (Math.abs(currentSpeed - targetSpeed) < 0.05) return true;
-
-      console.log(`YouTube Speed Controller: Attempting UI interaction from ${currentSpeed}x to ${targetSpeed}x`);
-
-      // Find the settings button (try multiple selectors for different YouTube layouts)
+      // Find and click the settings button
       const settingsButton = document.querySelector('.ytp-settings-button') || 
-                           document.querySelector('[aria-label*="Settings"]') ||
-                           document.querySelector('[title*="Settings"]');
+                            document.querySelector('[aria-label*="Settings"]') ||
+                            document.querySelector('[title*="Settings"]');
       
       if (!settingsButton) {
-        console.log('YouTube Speed Controller: Settings button not found');
         return false;
       }
 
-      // Click settings to open menu
       settingsButton.click();
-      
-      // Wait for menu to appear
-      await new Promise(resolve => setTimeout(resolve, 200));
-      
-      // Find the speed/playback rate menu item (try multiple approaches)
-      let speedMenuItem = Array.from(document.querySelectorAll('.ytp-menuitem')).find(item => {
-        const text = item.textContent.toLowerCase();
-        return text.includes('speed') || text.includes('playback') || text.includes('velocidad');
-      });
+      await new Promise(resolve => setTimeout(resolve, 300));
 
-      // Alternative selector for different layouts
-      if (!speedMenuItem) {
-        speedMenuItem = Array.from(document.querySelectorAll('[role="menuitem"]')).find(item => {
-          const text = item.textContent.toLowerCase();
-          return text.includes('speed') || text.includes('playback');
-        });
-      }
-      
-      if (!speedMenuItem) {
-        console.log('YouTube Speed Controller: Speed menu item not found');
-        // Close settings menu
-        settingsButton.click();
-        return false;
-      }
-      
-      console.log('YouTube Speed Controller: Found speed menu item, clicking...');
-      
-      // Click on speed menu item
-      speedMenuItem.click();
-      
-      // Wait for speed submenu to appear
-      await new Promise(resolve => setTimeout(resolve, 200));
-      
-      // Find the target speed option
-      const speedText = targetSpeed === 1 ? 'Normal' : `${targetSpeed}`;
-      const alternativeSpeedText = targetSpeed === 1 ? '1' : targetSpeed.toString();
-      
-      let speedOption = Array.from(document.querySelectorAll('.ytp-menuitem')).find(item => {
-        const text = item.textContent.trim();
-        return text === speedText || 
-               text === alternativeSpeedText || 
-               text === `${speedText}x` ||
-               text.includes(speedText);
-      });
+      // Find and click the playback speed option
+      const speedOption = Array.from(document.querySelectorAll('.ytp-menuitem')).find(item => 
+        item.textContent?.toLowerCase().includes('playback speed') ||
+        item.textContent?.toLowerCase().includes('speed')
+      );
 
-      // Try alternative selectors
       if (!speedOption) {
-        speedOption = Array.from(document.querySelectorAll('[role="menuitemradio"]')).find(item => {
-          const text = item.textContent.trim();
-          return text === speedText || 
-                 text === alternativeSpeedText || 
-                 text === `${speedText}x` ||
-                 text.includes(speedText);
-        });
-      }
-      
-      if (speedOption) {
-        console.log(`YouTube Speed Controller: Found speed option "${speedOption.textContent.trim()}", clicking...`);
-        speedOption.click();
-        
-        // Wait for the change to take effect
-        await new Promise(resolve => setTimeout(resolve, 300));
-        
-        // Verify the speed was actually changed
-        const newSpeed = video.playbackRate;
-        if (Math.abs(newSpeed - targetSpeed) < 0.1) {
-          console.log(`YouTube Speed Controller: UI interaction successful - speed is now ${newSpeed}x`);
-          return true;
-        } else {
-          console.log(`YouTube Speed Controller: UI interaction may have failed - expected ${targetSpeed}x but got ${newSpeed}x`);
-          return false;
-        }
-      } else {
-        console.log(`YouTube Speed Controller: Speed option "${speedText}" not found in menu`);
-        // Close the menu if we couldn't find the speed option
-        settingsButton.click();
         return false;
       }
-      
-    } catch (error) {
-      console.log('UI interaction method failed:', error);
-      // Try to close any open menus
-      try {
-        const settingsButton = document.querySelector('.ytp-settings-button');
-        if (settingsButton) settingsButton.click();
-      } catch (e) {
-        // Ignore cleanup errors
+
+      speedOption.click();
+      await new Promise(resolve => setTimeout(resolve, 300));
+
+      // Find and click the target speed
+      const speedItems = document.querySelectorAll('.ytp-menuitem');
+      let targetSpeedItem = null;
+
+      for (const item of speedItems) {
+        const text = item.textContent?.trim();
+        if (text && (text.includes(`${targetSpeed}`) || text === `${targetSpeed}x`)) {
+          targetSpeedItem = item;
+          break;
+        }
       }
+
+      if (!targetSpeedItem) {
+        return false;
+      }
+
+      targetSpeedItem.click();
+      await new Promise(resolve => setTimeout(resolve, 200));
+
+      // Verify the speed was actually changed
+      const video = document.querySelector('video');
+      const newSpeed = video.playbackRate;
+      if (Math.abs(newSpeed - targetSpeed) < 0.1) {
+        
+        // Close the settings menu by clicking the settings button again or pressing Escape
+        try {
+          // Method 1: Try clicking settings button again to close menu
+          const settingsButtonToClose = document.querySelector('.ytp-settings-button') || 
+                                       document.querySelector('[aria-label*="Settings"]') ||
+                                       document.querySelector('[title*="Settings"]');
+          if (settingsButtonToClose) {
+            settingsButtonToClose.click();
+          } else {
+            // Method 2: Press Escape key to close menu
+            document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27 }));
+          }
+        } catch (closeError) {
+          // Menu closing failed, but speed was set successfully
+        }
+        
+        return true;
+      }
+
+      return false;
+    } catch (error) {
+      console.error('Youtube Speed Sense: UI interaction method failed:', error);
       return false;
     }
   }
@@ -1061,8 +1052,8 @@ class YouTubeSpeedController {
 // Initialize the controller when the page loads
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => {
-    new YouTubeSpeedController();
+    window.youtubeSpeedController = new YouTubeSpeedController();
   });
 } else {
-  new YouTubeSpeedController();
+  window.youtubeSpeedController = new YouTubeSpeedController();
 } 
