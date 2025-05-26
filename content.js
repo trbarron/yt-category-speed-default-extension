@@ -28,41 +28,36 @@ class YouTubeSpeedController {
 
   async loadPreferences() {
     try {
-      // Try to load from Chrome storage first (most efficient)
       const result = await chrome.storage.sync.get(['preferences']);
-      if (result.preferences) {
-        this.preferences = result.preferences;
-        return;
-      }
-
-      // If no stored preferences, load defaults from background script
-      const response = await chrome.runtime.sendMessage({ action: 'getDefaultPreferences' });
-      if (response && response.preferences) {
-        this.preferences = response.preferences;
-        // Save to storage for future use
-        await chrome.storage.sync.set({ preferences: this.preferences });
-        return;
-      }
-
-      // Final fallback to basic preferences if everything fails
-      throw new Error('Could not load preferences from any source');
-      
+      this.preferences = result.preferences || {
+        categories: [
+          {
+            name: "Educational",
+            keywords: ["tutorial", "lesson", "learn", "education", "course", "lecture"],
+            speed: 1.25
+          },
+          {
+            name: "Music",
+            keywords: ["music", "song", "album", "artist", "band", "concert"],
+            speed: 1.0
+          }
+        ],
+        defaultSpeed: 1.0,
+        enabled: true
+      };
     } catch (error) {
-      console.error('Youtube Speed Sense: Failed to load preferences:', error);
-      // Fallback to basic preferences
+      console.error('Youtube Speed Sense: Error loading preferences:', error);
       this.preferences = {
         categories: [
           {
             name: "Educational",
             keywords: ["tutorial", "lesson", "learn", "education", "course", "lecture"],
-            speed: 1.25,
-            description: "Educational content"
+            speed: 1.25
           },
           {
             name: "Music",
             keywords: ["music", "song", "album", "artist", "band", "concert"],
-            speed: 1.0,
-            description: "Music videos and audio content"
+            speed: 1.0
           }
         ],
         defaultSpeed: 1.0,
@@ -596,10 +591,8 @@ class YouTubeSpeedController {
   }
 
   buildCategoryText(category) {
-    // Create descriptive text for the category that will be embedded
     const parts = [
       `Category: ${category.name}`,
-      `Description: ${category.description}`,
       `Keywords: ${category.keywords.join(', ')}`
     ];
     return parts.join('. ');

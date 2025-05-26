@@ -26,19 +26,17 @@ class PopupController {
   async getDefaultPreferences() {
     try {
       const response = await chrome.runtime.sendMessage({ action: 'getDefaultPreferences' });
-      return response.preferences || {
+      return response?.preferences || {
         categories: [
           {
             name: "Educational",
             keywords: ["tutorial", "lesson", "learn", "education", "course", "lecture"],
-            speed: 1.25,
-            description: "Educational content"
+            speed: 1.25
           },
           {
             name: "Music",
             keywords: ["music", "song", "album", "artist", "band", "concert"],
-            speed: 1.0,
-            description: "Music videos and audio content"
+            speed: 1.0
           }
         ],
         defaultSpeed: 1.0,
@@ -52,14 +50,12 @@ class PopupController {
           {
             name: "Educational",
             keywords: ["tutorial", "lesson", "learn", "education", "course", "lecture"],
-            speed: 1.25,
-            description: "Educational content"
+            speed: 1.25
           },
           {
             name: "Music",
             keywords: ["music", "song", "album", "artist", "band", "concert"],
-            speed: 1.0,
-            description: "Music videos and audio content"
+            speed: 1.0
           }
         ],
         defaultSpeed: 1.0,
@@ -206,11 +202,6 @@ class PopupController {
           <div class="keywords-help">Enter keywords that identify this category. Videos containing these words will use this speed.</div>
         </div>
         <div class="form-group">
-          <label>Description:</label>
-          <input type="text" class="description-input" placeholder="Brief description of this category" 
-                 value="${this.escapeHtml(category.description)}" data-index="${index}" data-field="description">
-        </div>
-        <div class="form-group">
           <div class="speed-row">
             <label>Playback Speed:</label>
             <input type="number" class="speed-input" min="0.25" max="3" step="0.25" 
@@ -244,12 +235,6 @@ class PopupController {
       this.preferences.categories[index].keywords = keywords;
     });
 
-    // Description input
-    const descriptionInput = categoryElement.querySelector('[data-field="description"]');
-    descriptionInput.addEventListener('input', (e) => {
-      this.preferences.categories[index].description = e.target.value.trim();
-    });
-
     // Speed input
     const speedInput = categoryElement.querySelector('[data-field="speed"]');
     speedInput.addEventListener('change', (e) => {
@@ -273,8 +258,7 @@ class PopupController {
     const newCategory = {
       name: "New Category",
       keywords: [],
-      speed: 1.0,
-      description: "New category description"
+      speed: 1.0
     };
 
     this.preferences.categories.push(newCategory);
