@@ -1,0 +1,37 @@
+{
+  "categories": [
+    {
+      "name": "Video Essays",
+      "keywords": ["video essay", "analysis", "deep dive", "explained", "documentary", "educational", "breakdown"],
+      "speed": 2.0,
+      "description": ""
+    },
+    {
+      "name": "Tutorials",
+      "keywords": ["tutorial", "how to", "guide", "step by step", "walkthrough", "learn", "course"],
+      "speed": 1.5,
+      "description": ""
+    },
+    {
+      "name": "Music",
+      "keywords": ["music", "song", "album", "artist", "concert", "live performance", "cover"],
+      "speed": 1.0,
+      "description": ""
+    },
+    {
+      "name": "Podcasts",
+      "keywords": ["podcast", "interview", "discussion", "talk", "conversation"],
+      "speed": 1.5,
+      "description": ""
+    },
+    {
+      "name": "Magic The Gathering",
+      "keywords": ["mtg", "edh", "commander", "academy", "card game"],
+      "speed": 1.75,
+      "description": ""
+    }
+  ],
+  "defaultSpeed": 1.0,
+  "enabled": true,
+  "openaiApiKey": ""
+} 
