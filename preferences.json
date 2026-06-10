@@ -28,6 +28,5 @@
   ],
   "defaultSpeed": 1.0,
   "enabled": true,
-  "openaiApiKey": "",
   "embeddingThreshold": 0.4
 } 

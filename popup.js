@@ -21,6 +21,15 @@ class PopupController {
       console.error('Failed to load preferences:', error);
       this.preferences = await this.getDefaultPreferences();
     }
+
+    // The API key is a secret: it lives in chrome.storage.local (never synced),
+    // separate from the synced preferences
+    try {
+      const { openaiApiKey } = await chrome.storage.local.get(['openaiApiKey']);
+      this.preferences.openaiApiKey = openaiApiKey || this.preferences.openaiApiKey || '';
+    } catch (error) {
+      console.error('Failed to load API key:', error);
+    }
   }
 
   async getDefaultPreferences() {
@@ -123,21 +132,10 @@ class PopupController {
       return;
     }
 
-    // Debug logging
-    console.log('API Key Validation Debug:', {
-      key: apiKey,
-      length: apiKey.length,
-      startsWithSk: apiKey.startsWith('sk-'),
-      afterSk: apiKey.substring(3),
-      afterSkLength: apiKey.substring(3).length
-    });
-
     // Basic validation for OpenAI API key format
     // Modern OpenAI keys: sk-proj-... or sk-... with various characters including hyphens and underscores
     const isValidFormat = /^sk-[a-zA-Z0-9\-_]{20,}/.test(apiKey);
-    
-    console.log('Validation result:', isValidFormat);
-    
+
     if (isValidFormat) {
       apiStatus.textContent = '✓ API key format looks valid';
       apiStatus.className = 'api-status valid';
@@ -156,10 +154,28 @@ class PopupController {
     this.updateApiKey();
   }
 
-  updateApiKey() {
+  async updateApiKey() {
     const apiKeyInput = document.getElementById('openaiApiKey');
     apiKeyInput.value = this.preferences.openaiApiKey || '';
     this.validateApiKey(this.preferences.openaiApiKey || '');
+
+    // A key can exist without the optional OpenAI permission (migrated users,
+    // or the permission prompt was declined) - tell the user how to fix it
+    if (this.preferences.openaiApiKey) {
+      try {
+        const granted = await chrome.permissions.contains({
+          origins: ['https://api.openai.com/*']
+        });
+        if (!granted) {
+          const apiStatus = document.getElementById('apiStatus');
+          apiStatus.textContent = '⚠ Click "Save Settings" to grant OpenAI access and enable AI categorization';
+          apiStatus.className = 'api-status invalid';
+          apiStatus.style.display = 'block';
+        }
+      } catch (error) {
+        console.error('Could not check OpenAI permission:', error);
+      }
+    }
   }
 
   renderCategories() {
@@ -197,8 +213,8 @@ class PopupController {
       <div class="category-details">
         <div class="form-group">
           <label>Keywords (comma-separated):</label>
-          <textarea class="keywords-input" placeholder="tutorial, lesson, learn, education" 
-                    data-index="${index}" data-field="keywords">${category.keywords.join(', ')}</textarea>
+          <textarea class="keywords-input" placeholder="tutorial, lesson, learn, education"
+                    data-index="${index}" data-field="keywords">${this.escapeHtml((category.keywords || []).join(', '))}</textarea>
           <div class="keywords-help">Enter keywords that identify this category. Videos containing these words will use this speed.</div>
         </div>
         <div class="form-group">
@@ -333,13 +349,32 @@ class PopupController {
     }
 
     try {
+      // Store the API key in local (non-synced) storage and keep it out of
+      // the preferences object that goes to chrome.storage.sync
+      const { openaiApiKey, ...syncedPreferences } = this.preferences;
+      await chrome.storage.local.set({ openaiApiKey: openaiApiKey || '' });
+
+      // AI calls need access to api.openai.com; it's an optional permission so
+      // it must be granted here, while we still have the Save click as a user gesture
+      let openaiAccessDeclined = false;
+      if (openaiApiKey) {
+        const granted = await chrome.permissions.request({
+          origins: ['https://api.openai.com/*']
+        });
+        openaiAccessDeclined = !granted;
+      }
+
       const response = await chrome.runtime.sendMessage({
         action: 'savePreferences',
-        preferences: this.preferences
+        preferences: syncedPreferences
       });
 
       if (response.success) {
-        this.showStatus('Settings saved successfully!', 'success');
+        if (openaiAccessDeclined) {
+          this.showStatus('Settings saved, but OpenAI access was declined - AI categorization will stay disabled', 'error');
+        } else {
+          this.showStatus('Settings saved successfully!', 'success');
+        }
         
         // Notify content scripts to reload preferences
         try {
@@ -394,9 +429,13 @@ class PopupController {
   }
 
   escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text || '';
-    return div.innerHTML;
+    // Must also escape quotes since this is used inside HTML attribute values
+    return String(text ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
   async loadCurrentVideoInfo() {

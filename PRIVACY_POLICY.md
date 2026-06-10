@@ -1,6 +1,6 @@
 # Privacy Policy for YouTube Speed Sense
 
-**Last Updated: January 26, 2025**
+**Last Updated: June 10, 2026**
 
 ## Overview
 
@@ -40,8 +40,8 @@ YouTube Speed Sense ("we," "our," or "the extension") is a browser extension tha
 - Data persists only in your browser and can be cleared by uninstalling the extension
 
 ### API Key Security
-- Your OpenAI API key is stored locally and encrypted by your browser
-- The API key is only used to authenticate requests to OpenAI's service
+- Your OpenAI API key is stored in your browser's local extension storage on this device only — it is never synced to your Google account or any other device
+- The API key is only used by the extension's background service worker to authenticate requests sent directly to OpenAI's API; it is never exposed to web pages
 - We never have access to or store your API keys on external servers
 
 ## Data Sharing
@@ -89,7 +89,7 @@ This extension and privacy policy comply with:
 If you have questions about this Privacy Policy or our data practices:
 
 - **Extension Name**: YouTube Speed Sense
-- **Version**: 1.0
+- **Version**: 1.1
 - **Contact**: [Your contact information - email or GitHub repository]
 
 ## Third-Party Privacy Policies
@@ -109,6 +109,7 @@ When using AI features, your data may be subject to third-party privacy policies
 - **activeTab**: Required to detect current YouTube video and adjust playback speed
 - **storage**: Required to save your preferences locally in your browser
 - **host_permissions (youtube.com)**: Required to interact with YouTube's video player controls
+- **optional host permission (api.openai.com)**: Only requested if you provide an OpenAI API key, so the extension's background service worker can request AI embeddings from OpenAI; never requested otherwise
 
 ### Data Minimization
 - Only necessary video metadata is processed

@@ -97,7 +97,14 @@ class YouTubeSpeedController {
   }
 
   setupVideoObserver() {
-    // Watch for URL changes (YouTube is a SPA)
+    // YouTube fires this event when SPA navigation completes - most reliable signal
+    window.addEventListener('yt-navigate-finish', () => {
+      if (location.href.includes('/watch')) {
+        this.handleCurrentVideo();
+      }
+    });
+
+    // Watch for URL changes as a fallback (YouTube is a SPA)
     let lastUrl = location.href;
     new MutationObserver(() => {
       const url = location.href;
@@ -206,6 +213,9 @@ class YouTubeSpeedController {
         const targetSpeed = category.speed;
         console.log(`Youtube Speed Sense: Setting speed to ${targetSpeed}x for category "${category.name}"`);
         await this.setPlaybackSpeed(targetSpeed);
+      } else if (typeof this.preferences.defaultSpeed === 'number') {
+        console.log(`Youtube Speed Sense: No category matched, applying default speed ${this.preferences.defaultSpeed}x`);
+        await this.setPlaybackSpeed(this.preferences.defaultSpeed);
       } else {
         // Mark video as controlled even when no category matches to prevent repeated processing
         const video = document.querySelector('video');
@@ -463,16 +473,18 @@ class YouTubeSpeedController {
       return null;
     }
 
+    // Enhanced text for matching (built once for all categories)
+    const enhancedText = this.buildEnhancedVideoText(metadata);
+
     // Stage 1: Direct keyword matching (fast, reliable)
     for (const category of this.preferences.categories) {
       if (!category.keywords?.length) continue;
-      
+
       for (const keyword of category.keywords) {
-        const keywordRegex = new RegExp(`\\b${keyword.toLowerCase()}\\b`, 'i');
-        
-        // Enhanced text for matching
-        const enhancedText = this.buildEnhancedVideoText(metadata);
-        
+        // Escape regex special characters so keywords like "c++" don't break the pattern
+        const escapedKeyword = keyword.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const keywordRegex = new RegExp(`\\b${escapedKeyword}\\b`, 'i');
+
         if (keywordRegex.test(enhancedText)) {
           // Debug: Show exactly where the match was found
           console.log(`Youtube Speed Sense: ✅ Stage 1 HIT! Keyword "${keyword}" found for category "${category.name}".`);
@@ -499,8 +511,10 @@ class YouTubeSpeedController {
     }
 
     // Stage 2: OpenAI embedding similarity (intelligent, context-aware)
-    if (this.preferences.openaiApiKey) {
-      const embeddingMatch = await this.categorizeWithEmbeddings(metadata, this.buildEnhancedVideoText(metadata));
+    // The key lives in background storage.local; ask the background whether one is set
+    const keyStatus = await chrome.runtime.sendMessage({ action: 'hasApiKey' }).catch(() => null);
+    if (keyStatus?.hasKey) {
+      const embeddingMatch = await this.categorizeWithEmbeddings(metadata, enhancedText);
       if (embeddingMatch) {
         return embeddingMatch;
       }
@@ -624,27 +638,15 @@ class YouTubeSpeedController {
   }
 
   async getEmbedding(text) {
+    // Requests are proxied through the background service worker so the
+    // API key never enters the page context
     try {
-      const response = await fetch('https://api.openai.com/v1/embeddings', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${this.preferences.openaiApiKey}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          input: text,
-          model: 'text-embedding-3-small' // Cost-effective embedding model
-        })
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(`OpenAI API error: ${response.status} - ${errorData.error?.message || response.statusText}`);
+      const response = await chrome.runtime.sendMessage({ action: 'getEmbedding', text });
+      if (response?.success) {
+        return response.embedding;
       }
-
-      const data = await response.json();
-      return data.data[0].embedding;
-      
+      console.error('Youtube Speed Sense: OpenAI embedding request failed:', response?.error);
+      return null;
     } catch (error) {
       console.error('Youtube Speed Sense: OpenAI embedding request failed:', error);
       return null;
@@ -893,16 +895,16 @@ class YouTubeSpeedController {
       if (currentIndex === -1 || targetIndex === -1) {
         const steps = Math.round(Math.abs(speedDiff) / 0.25);
         const isIncrease = speedDiff > 0;
-        return await this.simulateKeyboardSteps(steps, isIncrease, video);
+        return await this.simulateKeyboardSteps(steps, isIncrease, video, targetSpeed);
       }
-      
+
       // Calculate exact steps needed
       const steps = Math.abs(targetIndex - currentIndex);
       const isIncrease = targetIndex > currentIndex;
-      
+
       if (steps === 0) return true;
-      
-      return await this.simulateKeyboardSteps(steps, isIncrease, video);
+
+      return await this.simulateKeyboardSteps(steps, isIncrease, video, targetSpeed);
       
     } catch (error) {
       console.log('Keyboard shortcut method failed:', error);
@@ -910,14 +912,11 @@ class YouTubeSpeedController {
     }
   }
 
-  async simulateKeyboardSteps(steps, isIncrease, video) {
+  async simulateKeyboardSteps(steps, isIncrease, video, targetSpeed) {
     try {
       // Focus the video element first
       video.focus();
-      
-      const initialSpeed = video.playbackRate;
-      let currentSpeed = initialSpeed;
-      
+
       // Simulate the appropriate number of key presses
       for (let i = 0; i < steps; i++) {
         // Use the correct YouTube keyboard shortcuts: '>' for increase, '<' for decrease
@@ -942,22 +941,20 @@ class YouTubeSpeedController {
         
         // Wait for YouTube to process the keystroke
         await new Promise(resolve => setTimeout(resolve, 200));
-        
-        // Check speed after this step
-        const newSpeed = video.playbackRate;
-        
-        // Update current speed for next iteration
-        currentSpeed = newSpeed;
       }
-      
+
       // Wait a bit for final changes to take effect
       await new Promise(resolve => setTimeout(resolve, 100));
-      
+
       const finalSpeed = video.playbackRate;
       console.log(`Youtube Speed Sense: Final speed after keyboard simulation: ${finalSpeed}x`);
-      
-      return true;
-      
+
+      // Only report success if we actually reached the target speed,
+      // otherwise the direct playbackRate fallback never runs
+      return typeof targetSpeed === 'number'
+        ? Math.abs(finalSpeed - targetSpeed) < 0.05
+        : true;
+
     } catch (error) {
       console.log('Keyboard step simulation failed:', error);
       return false;
@@ -991,13 +988,16 @@ class YouTubeSpeedController {
       speedOption.click();
       await new Promise(resolve => setTimeout(resolve, 300));
 
-      // Find and click the target speed
+      // Find and click the target speed (YouTube labels 1x as "Normal")
       const speedItems = document.querySelectorAll('.ytp-menuitem');
       let targetSpeedItem = null;
 
       for (const item of speedItems) {
         const text = item.textContent?.trim();
-        if (text && (text.includes(`${targetSpeed}`) || text === `${targetSpeed}x`)) {
+        if (!text) continue;
+        const isNormal = targetSpeed === 1 && text.toLowerCase() === 'normal';
+        const isExactMatch = parseFloat(text) === targetSpeed;
+        if (isNormal || isExactMatch) {
           targetSpeedItem = item;
           break;
         }
