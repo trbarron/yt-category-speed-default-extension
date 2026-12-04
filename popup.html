@@ -1,500 +1,180 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
-  <style>
-    body {
-      width: 450px;
-      min-height: 600px;
-      margin: 0;
-      padding: 20px;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      font-size: 14px;
-      background: #f8f9fa;
-    }
-
-    .header {
-      text-align: center;
-      margin-bottom: 20px;
-      padding-bottom: 15px;
-      border-bottom: 2px solid #e9ecef;
-    }
-
-    .header-content {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      margin-bottom: 8px;
-    }
-
-    .header-logo {
-      width: 32px;
-      height: 32px;
-      border-radius: 6px;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-    }
-
-    .header h1 {
-      margin: 0;
-      color: #212529;
-      font-size: 18px;
-      font-weight: 600;
-    }
-
-    .header p {
-      margin: 5px 0 0 0;
-      color: #6c757d;
-      font-size: 12px;
-    }
-
-    .api-section {
-      margin-bottom: 20px;
-      padding: 15px;
-      background: white;
-      border-radius: 8px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-    }
-
-    .api-section h3 {
-      margin: 0 0 10px 0;
-      font-size: 14px;
-      font-weight: 600;
-      color: #212529;
-    }
-
-    .api-help {
-      font-size: 11px;
-      color: #6c757d;
-      margin-bottom: 10px;
-      line-height: 1.4;
-    }
-
-    .api-input {
-      width: 100%;
-      padding: 8px 12px;
-      border: 1px solid #ced4da;
-      border-radius: 4px;
-      font-size: 12px;
-      font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
-      box-sizing: border-box;
-    }
-
-    .api-input:focus {
-      outline: none;
-      border-color: #007bff;
-      box-shadow: 0 0 0 2px rgba(0,123,255,0.25);
-    }
-
-    .api-input::placeholder {
-      color: #adb5bd;
-    }
-
-    .categories-section {
-      background: white;
-      border-radius: 8px;
-      padding: 15px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-      margin-bottom: 15px;
-    }
-
-    .section-title {
-      font-weight: 600;
-      margin-bottom: 15px;
-      color: #212529;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .add-category-btn {
-      background: #28a745;
-      color: white;
-      border: none;
-      padding: 6px 12px;
-      border-radius: 4px;
-      cursor: pointer;
-      font-size: 12px;
-      font-weight: 500;
-    }
-
-    .add-category-btn:hover {
-      background: #218838;
-    }
-
-    .category-item {
-      border: 1px solid #e9ecef;
-      border-radius: 6px;
-      margin-bottom: 10px;
-      padding: 12px;
-      background: #f8f9fa;
-    }
-
-    .category-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 8px;
-    }
-
-    .category-name-input {
-      font-weight: 500;
-      border: 1px solid #ced4da;
-      border-radius: 4px;
-      padding: 4px 8px;
-      font-size: 14px;
-      flex: 1;
-      margin-right: 10px;
-    }
-
-    .category-actions {
-      display: flex;
-      gap: 5px;
-    }
-
-    .btn-small {
-      padding: 4px 8px;
-      border: none;
-      border-radius: 3px;
-      cursor: pointer;
-      font-size: 11px;
-      font-weight: 500;
-    }
-
-    .btn-danger {
-      background: #dc3545;
-      color: white;
-    }
-
-    .btn-danger:hover {
-      background: #c82333;
-    }
-
-    .category-details {
-      display: grid;
-      gap: 8px;
-    }
-
-    .form-group {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .form-group label {
-      font-size: 12px;
-      font-weight: 500;
-      color: #495057;
-    }
-
-    .keywords-input {
-      border: 1px solid #ced4da;
-      border-radius: 4px;
-      padding: 6px 8px;
-      font-size: 12px;
-      resize: vertical;
-      min-height: 60px;
-    }
-
-    .description-input {
-      border: 1px solid #ced4da;
-      border-radius: 4px;
-      padding: 6px 8px;
-      font-size: 12px;
-    }
-
-    .speed-input {
-      width: 80px;
-      padding: 6px 8px;
-      border: 1px solid #ced4da;
-      border-radius: 4px;
-      text-align: center;
-      font-size: 12px;
-    }
-
-    .speed-input:focus,
-    .category-name-input:focus,
-    .keywords-input:focus,
-    .description-input:focus {
-      outline: none;
-      border-color: #007bff;
-      box-shadow: 0 0 0 2px rgba(0,123,255,0.25);
-    }
-
-    .keywords-help {
-      font-size: 11px;
-      color: #6c757d;
-      margin-top: 2px;
-    }
-
-    .buttons {
-      display: flex;
-      gap: 10px;
-      margin-top: 15px;
-    }
-
-    .btn {
-      flex: 1;
-      padding: 8px 12px;
-      border: none;
-      border-radius: 4px;
-      cursor: pointer;
-      font-size: 12px;
-      font-weight: 500;
-      transition: background-color 0.2s;
-    }
-
-    .btn-primary {
-      background: #007bff;
-      color: white;
-    }
-
-    .btn-primary:hover {
-      background: #0056b3;
-    }
-
-    .btn-secondary {
-      background: #6c757d;
-      color: white;
-    }
-
-    .btn-secondary:hover {
-      background: #545b62;
-    }
-
-    .status-message {
-      padding: 8px 12px;
-      border-radius: 4px;
-      margin-top: 10px;
-      font-size: 12px;
-      text-align: center;
-      display: none;
-    }
-
-    .status-success {
-      background: #d4edda;
-      color: #155724;
-      border: 1px solid #c3e6cb;
-    }
-
-    .status-error {
-      background: #f8d7da;
-      color: #721c24;
-      border: 1px solid #f5c6cb;
-    }
-
-    .status-message.error {
-      color: #ff4444;
-    }
-
-    .default-speed {
-      margin-top: 15px;
-      padding: 10px;
-      background: #f8f9fa;
-      border-radius: 4px;
-      border: 1px solid #e9ecef;
-    }
-
-    .default-speed label {
-      display: block;
-      margin-bottom: 5px;
-      font-weight: 500;
-      color: #212529;
-      font-size: 12px;
-    }
-
-    .empty-state {
-      text-align: center;
-      padding: 30px 20px;
-      color: #6c757d;
-    }
-
-    .empty-state p {
-      margin: 0 0 15px 0;
-      font-size: 14px;
-    }
-
-    .speed-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .speed-row label {
-      margin: 0;
-      min-width: 80px;
-    }
-
-    .api-status {
-      margin-top: 8px;
-      padding: 6px 8px;
-      border-radius: 4px;
-      font-size: 11px;
-      display: none;
-    }
-
-    .api-status.valid {
-      background: #d4edda;
-      color: #155724;
-      border: 1px solid #c3e6cb;
-    }
-
-    .api-status.invalid {
-      background: #f8d7da;
-      color: #721c24;
-      border: 1px solid #f5c6cb;
-    }
-
-    /* Current Video Section Styles */
-    .current-video-section {
-      margin-bottom: 20px;
-      padding: 15px;
-      background: #f8f9fa;
-      border-radius: 8px;
-      border-left: 4px solid #4285f4;
-    }
-
-    .current-video-section h3 {
-      margin: 0 0 12px 0;
-      font-size: 14px;
-      font-weight: 600;
-      color: #333;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .video-icon {
-      width: 16px;
-      height: 16px;
-      background: #4285f4;
-      border-radius: 3px;
-      display: inline-block;
-    }
-
-    .video-info {
-      font-size: 12px;
-      line-height: 1.4;
-    }
-
-    .video-title {
-      font-weight: 600;
-      color: #1a1a1a;
-      margin-bottom: 4px;
-      word-wrap: break-word;
-    }
-
-    .video-channel {
-      color: #666;
-      margin-bottom: 8px;
-      font-style: italic;
-    }
-
-    .video-description {
-      color: #555;
-      max-height: 60px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      display: -webkit-box;
-      -webkit-line-clamp: 3;
-      -webkit-box-orient: vertical;
-    }
-
-    .video-loading {
-      color: #666;
-      font-style: italic;
-      text-align: center;
-      padding: 10px;
-    }
-
-    .video-error {
-      color: #ff4444;
-      font-size: 11px;
-      text-align: center;
-      padding: 8px;
-      background: #fff5f5;
-      border-radius: 4px;
-    }
-
-    /* Refresh button for current video */
-    .refresh-video-btn {
-      background: none;
-      border: 1px solid #ddd;
-      border-radius: 4px;
-      padding: 4px 8px;
-      font-size: 11px;
-      color: #666;
-      cursor: pointer;
-      margin-left: auto;
-    }
-
-    .refresh-video-btn:hover {
-      background: #f0f0f0;
-      border-color: #ccc;
-    }
-  </style>
+  <meta name="color-scheme" content="only light">
+  <title>YouTube Speed Sense</title>
+  <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <div class="header">
-    <div class="header-content">
-      <img src="logo.png" alt="Logo" class="header-logo" onerror="this.style.display='none'">
-      <h1>Youtube Speed Sense</h1>
-    </div>
-    <p>Automatically adjust playback speed based on video categories</p>
-  </div>
-
-  <div class="current-video-section">
-    <h3>
-      <span class="video-icon"></span>
-      Current Video
-      <button class="refresh-video-btn" id="refreshVideoBtn">Refresh</button>
-    </h3>
-    <div id="currentVideoInfo" class="video-info">
-      <div class="video-loading">Loading current video information...</div>
-    </div>
-  </div>
-
-  <div class="api-section">
-    <h3>AI Configuration</h3>
-    <div class="api-help">
-      Enter your OpenAI API key to enable intelligent video categorization using AI embeddings. 
-      This will improve categorization accuracy for videos that don't match your keywords.
-      <br><br>
-      <strong>Get your API key:</strong> <a href="https://platform.openai.com/api-keys" target="_blank">platform.openai.com/api-keys</a>
-    </div>
-    <input type="password" id="openaiApiKey" class="api-input" 
-           placeholder="sk-proj-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx">
-    <div id="apiStatus" class="api-status"></div>
-  </div>
-
-  <div class="categories-section">
-    <div class="section-title">
-      Video Categories
-      <button class="add-category-btn" id="addCategoryBtn">+ Add Category</button>
-    </div>
-    <div id="categoriesList"></div>
-    
-    <div class="default-speed">
-      <label for="defaultSpeedInput">Default Speed (for unmatched videos):</label>
-      <input type="number" id="defaultSpeedInput" class="speed-input" min="0.25" max="3" step="0.25" value="1.0">
-    </div>
-    
-    <div class="default-speed">
-      <label for="embeddingThresholdInput">AI Similarity Threshold:</label>
-      <input type="number" id="embeddingThresholdInput" class="speed-input" min="0.1" max="1.0" step="0.1" value="0.4">
-      <div class="keywords-help">
-        How similar a video must be to a category to match (0.1 = very loose, 1.0 = very strict). Lower values catch more videos but may be less accurate.
+  <header class="header">
+    <div class="header-brand">
+      <img src="icons/icon-48.png" alt="" class="header-logo" id="headerLogo">
+      <div class="header-title-group">
+        <h1 class="header-title">YouTube Speed Sense</h1>
+        <p class="header-subtitle">Tiered Speed Controller // v2.0</p>
       </div>
     </div>
-  </div>
+    <button type="button" id="powerToggle" class="power-toggle is-on" aria-pressed="true">
+      <span class="power-dot"></span>
+      <span id="powerLabel">ON</span>
+    </button>
+  </header>
 
-  <div class="buttons">
-    <button class="btn btn-primary" id="saveBtn">Save Settings</button>
-    <button class="btn btn-secondary" id="resetBtn">Reset to Defaults</button>
-  </div>
+  <main class="main">
+    <!-- Current Video Readout -->
+    <section class="now-playing" aria-label="Current video">
+      <div id="nowPlayingContent">
+        <div class="now-playing-empty">Checking active YouTube tab...</div>
+      </div>
+    </section>
 
-  <div id="statusMessage" class="status-message"></div>
+    <!-- Navigation Tabs -->
+    <nav class="tabs" role="tablist">
+      <button type="button" class="tab-btn is-active" data-tab="categories" role="tab" aria-selected="true">
+        Categories <span id="catCountBadge"></span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="channels" role="tab" aria-selected="false">
+        Channels <span id="chanCountBadge"></span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="settings" role="tab" aria-selected="false">
+        AI &amp; Settings
+      </button>
+    </nav>
 
+    <!-- TAB 1: Categories -->
+    <section id="tab-categories" class="tab-panel is-active" role="tabpanel">
+      <div class="card card-muted">
+        <div class="inline-row">
+          <div>
+            <label for="defaultSpeedInput" class="field-label" style="margin-bottom: 2px;">Default Speed</label>
+            <div class="help-text">Applied when no channel rule or category matches.</div>
+          </div>
+          <input type="number" id="defaultSpeedInput" class="speed-number" min="0.25" max="4" step="0.25" value="1">
+        </div>
+      </div>
+
+      <div class="section-bar">
+        <h2 class="section-heading">Categories</h2>
+        <button type="button" class="btn btn-sm" id="addCategoryBtn">+ Add Category</button>
+      </div>
+
+      <div id="categoriesList" class="category-list"></div>
+    </section>
+
+    <!-- TAB 2: Channel Rules -->
+    <section id="tab-channels" class="tab-panel" role="tabpanel">
+      <div class="section-bar">
+        <h2 class="section-heading">Pinned Channels</h2>
+      </div>
+      <div class="help-text">
+        Channel rules run first (0ms, 100% local) and override category matching. Pin any channel from the Current Video card above or add one below.
+      </div>
+
+      <div class="channel-add-row">
+        <input type="text" id="newChannelName" placeholder="Channel name (e.g. 3Blue1Brown)">
+        <input type="number" id="newChannelSpeed" class="speed-number" min="0.25" max="4" step="0.25" value="1.5">
+        <button type="button" class="btn" id="addChannelBtn">Add</button>
+      </div>
+
+      <div id="channelsList" class="channel-list"></div>
+    </section>
+
+    <!-- TAB 3: AI & Settings -->
+    <section id="tab-settings" class="tab-panel" role="tabpanel">
+      <!-- Local Built-in AI -->
+      <div class="section-bar">
+        <h2 class="section-heading">Local AI (Zero External Calls)</h2>
+      </div>
+      <div class="card">
+        <label class="checkbox-row">
+          <input type="checkbox" id="useBuiltInAICheckbox">
+          <span>Use Chrome Built-in AI (Gemini Nano)</span>
+        </label>
+        <div class="help-text">
+          Runs completely on-device as a fallback when local rules don't match. No API key, no network requests.
+        </div>
+        <div class="inline-row">
+          <span class="badge" id="builtInAIStatusBadge">CHECKING...</span>
+          <button type="button" class="btn btn-sm hidden" id="downloadBuiltInAIBtn">Download Model</button>
+        </div>
+        <div id="builtInAINote" class="callout hidden"></div>
+      </div>
+
+      <!-- Optional Jev Cloud Classifier -->
+      <div class="section-bar">
+        <h2 class="section-heading">Jev API (Optional)</h2>
+      </div>
+      <div class="card">
+        <div class="help-text">
+          Optional ultra-fast classification via <a href="https://typesafe.ai" target="_blank" rel="noopener noreferrer">TypeSafe Jev</a>
+          when local rules aren't confident. Your key stays in local browser storage and is never synced.
+        </div>
+        <div>
+          <label for="jevApiKeyInput" class="field-label">TypeSafe API Key</label>
+          <input type="password" id="jevApiKeyInput" class="mono-input" placeholder="Paste TypeSafe API key (optional)" autocomplete="off">
+        </div>
+        <div class="inline-row">
+          <button type="button" class="btn btn-sm" id="testJevKeyBtn">Test Key</button>
+          <button type="button" class="btn btn-sm" id="clearJevKeyBtn">Clear Key</button>
+        </div>
+        <div id="jevStatusBox" class="callout hidden"></div>
+      </div>
+
+      <!-- AI Confidence Threshold -->
+      <div class="card card-muted">
+        <div class="inline-row">
+          <label for="confidenceSlider" class="field-label" style="margin: 0;">AI Confidence Threshold</label>
+          <span class="badge badge-inverted" id="confidenceReadout">65%</span>
+        </div>
+        <input type="range" id="confidenceSlider" min="0.4" max="0.95" step="0.05" value="0.65">
+        <div class="help-text">
+          Minimum confidence required for Jev or Built-in AI to override Default Speed.
+        </div>
+      </div>
+
+      <!-- Playback Guardrails -->
+      <div class="section-bar">
+        <h2 class="section-heading">Playback Guardrails</h2>
+      </div>
+      <div class="card">
+        <label class="checkbox-row">
+          <input type="checkbox" id="skipLivestreamsCheckbox">
+          <span>Keep livestreams at 1.0x</span>
+        </label>
+        <label class="checkbox-row">
+          <input type="checkbox" id="skipShortsCheckbox">
+          <span>Skip YouTube Shorts</span>
+        </label>
+      </div>
+
+      <!-- Cache & Backup -->
+      <div class="section-bar">
+        <h2 class="section-heading">Cache &amp; Backup</h2>
+      </div>
+      <div class="card">
+        <div class="inline-row">
+          <span class="help-text">Cached AI decisions: <strong id="cacheCountLabel">0</strong></span>
+          <button type="button" class="btn btn-sm" id="clearCacheBtn">Clear Cache</button>
+        </div>
+        <div class="inline-row">
+          <button type="button" class="btn btn-sm btn-fill" id="exportBtn">Export JSON</button>
+          <button type="button" class="btn btn-sm btn-fill" id="importBtn">Import JSON</button>
+          <button type="button" class="btn btn-sm btn-fill" id="resetBtn">Reset All</button>
+        </div>
+        <input type="file" id="importFileInput" accept="application/json,.json" class="hidden">
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-actions">
+      <button type="button" class="btn btn-primary btn-fill" id="saveBtn">Save Settings</button>
+    </div>
+    <div id="statusBanner" class="status-banner" role="status" aria-live="polite"></div>
+  </footer>
+
+  <script src="shared.js"></script>
   <script src="popup.js"></script>
 </body>
-</html> 
+</html>

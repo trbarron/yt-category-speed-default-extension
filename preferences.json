@@ -1,32 +1,98 @@
 {
+  "enabled": true,
+  "defaultSpeed": 1.0,
+  "skipLivestreams": true,
+  "skipShorts": true,
+  "useBuiltInAI": true,
+  "aiConfidenceThreshold": 0.65,
+  "channelRules": {},
   "categories": [
     {
+      "id": "video-essays",
       "name": "Video Essays",
-      "keywords": ["video essay", "analysis", "deep dive", "explained", "documentary", "educational", "breakdown"],
+      "description": "In-depth analysis, critiques, explainers, documentaries, and long-form commentary.",
+      "keywords": [
+        "video essay",
+        "analysis",
+        "deep dive",
+        "explained",
+        "documentary",
+        "breakdown",
+        "retrospective"
+      ],
+      "youtubeCategories": [],
       "speed": 2.0
     },
     {
+      "id": "tutorials",
       "name": "Tutorials",
-      "keywords": ["tutorial", "how to", "guide", "step by step", "walkthrough", "learn", "course"],
+      "description": "Step-by-step instructions, coding walkthroughs, how-to guides, lectures, and courses.",
+      "keywords": [
+        "tutorial",
+        "how to",
+        "guide",
+        "step by step",
+        "walkthrough",
+        "course",
+        "lecture",
+        "crash course"
+      ],
+      "youtubeCategories": [
+        "Education",
+        "Howto & Style"
+      ],
       "speed": 1.5
     },
     {
+      "id": "music",
       "name": "Music",
-      "keywords": ["music", "song", "album", "artist", "concert", "live performance", "cover"],
+      "description": "Songs, music videos, full albums, concerts, covers, DJ sets, and live musical performances.",
+      "keywords": [
+        "official video",
+        "official audio",
+        "music video",
+        "lyric video",
+        "album",
+        "concert",
+        "live performance",
+        "cover",
+        "remix",
+        "soundtrack"
+      ],
+      "youtubeCategories": [
+        "Music"
+      ],
       "speed": 1.0
     },
     {
+      "id": "podcasts",
       "name": "Podcasts",
-      "keywords": ["podcast", "interview", "discussion", "talk", "conversation"],
+      "description": "Long-form interviews, roundtable discussions, podcasts, and conversational talk shows.",
+      "keywords": [
+        "podcast",
+        "interview",
+        "full episode",
+        "roundtable",
+        "q&a",
+        "conversation"
+      ],
+      "youtubeCategories": [],
       "speed": 1.5
     },
     {
+      "id": "magic-the-gathering",
       "name": "Magic The Gathering",
-      "keywords": ["mtg", "edh", "commander", "academy", "card game"],
+      "description": "Magic: The Gathering gameplay, Commander/EDH matches, deck techs, and set reviews.",
+      "keywords": [
+        "mtg",
+        "edh",
+        "commander",
+        "magic the gathering",
+        "deck tech",
+        "cedh"
+      ],
+      "youtubeCategories": [],
       "speed": 1.75
     }
-  ],
-  "defaultSpeed": 1.0,
-  "enabled": true,
-  "embeddingThreshold": 0.4
-} 
+  ]
+}
