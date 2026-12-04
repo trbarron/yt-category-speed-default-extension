@@ -1,210 +1,61 @@
-# Youtube Speed Sense
+# YouTube Speed Sense
 
-A Chrome extension that automatically adjusts YouTube video playback speed based on content categories using intelligent keyword matching.
+A zero-build Manifest V3 Chrome extension that automatically sets YouTube playback speed per video using a fast **tiered local-first classification pipeline**, styled with a monochrome neo-brutalist UI inspired by [tylerbarron.com](https://tylerbarron.com).
+
+## How Classification Works (Tiered Pipeline)
+
+Every YouTube video runs through the fastest, most deterministic tier first — with **zero external calls by default**:
+
+1. **Guardrails (`0ms`, local):** Optionally keeps livestreams at `1.0x` and skips YouTube Shorts. Defers speed adjustments during ads until the main video begins.
+2. **Pinned Channel Rules (`0ms`, local):** Pin any channel in one click from the popup to always play at a specific speed.
+3. **Weighted Local Matching (`<1ms`, local):** Reads YouTube's live player metadata (title, channel, official YouTube category, video tags, and only the opening 250 characters of the description to ignore footer boilerplate like *"Music by..."*). Uses symbol-safe boundary matching (`c++`, `q&a`, etc.) and picks the highest-scoring category.
+4. **Persistent Cache (`0ms`, local):** Previously classified videos are cached per category configuration in `chrome.storage.local` (LRU, up to 500 videos) and invalidated automatically when you edit categories.
+5. **Optional TypeSafe Jev API (`~100–300ms`, cloud):** If you add a [TypeSafe AI](https://typesafe.ai) API key, ambiguous videos are classified in a single `choice` pass (`POST https://api.typesafe.ai/v1/systemone`) with calibrated confidence scores.
+6. **Chrome Built-in AI / Gemini Nano (`~300ms–1.5s`, 100% local):** On supported desktop Chrome devices, falls back to Chrome's on-device `LanguageModel` API with JSON schema constraints — no API key and no external network requests.
 
 ## Features
 
-- 🎯 **Automatic Speed Control**: Automatically sets playback speed based on video content
-- 📝 **Category-Based Matching**: Uses keyword matching to categorize videos
-- 🤖 **AI Enhancement (Optional)**: OpenAI integration for intelligent categorization beyond keywords
-- 📊 **YouTube API Integration (Optional)**: Access to official video categories and metadata
-- ⚙️ **Customizable Settings**: Configure categories and speeds through an intuitive popup interface
-- 🔄 **Real-time Updates**: Changes apply immediately without page refresh
-- 💾 **Persistent Storage**: Settings sync across devices using Chrome storage
-- 🎨 **Modern UI**: Clean, responsive interface for easy configuration
+- **Native YouTube Player Control:** Uses an MV3 `MAIN`-world bridge (`youtube-bridge.js`) to read live `playerResponse` metadata and call `movie_player.setPlaybackRate()` directly (no UI menu clicking, no fake keystrokes, no persistent full-DOM `MutationObserver`s).
+- **Per-Channel Pinning:** 1-click pin/unpin for the currently playing channel right in the popup.
+- **Toolbar Speed Badge:** Shows the active speed (`2x`, `1.5x`, `1x`, or `OFF`) on the extension icon.
+- **Manual Override Respect:** Manually changing speed in YouTube or via the popup's quick-speed bar stays in effect for the rest of the video.
+- **YouTube Native Category Chips:** Map official YouTube categories (e.g., `Music`, `Education`, `Howto & Style`) directly to your custom categories for instant 0ms matching.
+- **Import / Export JSON:** Back up or share your categories and channel rules (API keys are never exported or synced).
 
-## API Integrations (Optional)
+## Installation & Development (Zero Build)
 
-### OpenAI API (Recommended for Enhanced Accuracy)
-- **Cost**: Pay-per-use, typically $0.0001 per video (very affordable)
-- **Setup**: Simple - just get an API key from OpenAI
-- **Benefit**: Dramatically improves categorization accuracy using AI embeddings
-- **Usage**: Automatically categorizes videos that don't match your keywords
+No build step or `npm install` is required.
 
-### YouTube Data API v3 (Advanced Users Only)
-- **Cost**: 10,000 free lookups/day, then $0.10 per 100 additional lookups
-- **Setup**: Complex - requires Google Cloud Console setup
-- **Benefit**: Access to YouTube's official video categories and tags
-- **Usage**: Provides additional metadata for categorization
+1. Open `chrome://extensions/` in Chrome.
+2. Enable **Developer mode**.
+3. Click **Load unpacked** and select this repository folder.
+4. Reload any open YouTube tabs.
 
-**Recommendation**: Start with just keyword matching, add OpenAI API if you want better accuracy. The YouTube API is only needed for very specific use cases.
+### Packaging for the Chrome Web Store
 
-## Default Categories
+Because there is no build step, zip the extension files directly from the repo root (excluding `.git`, `README.md`, and `PRIVACY_POLICY.md`):
 
-The extension comes with pre-configured categories:
-
-- **Video Essays** (2.0x speed): Analysis, deep dives, educational content
-- **Tutorials** (1.25x speed): How-to guides, step-by-step instructions
-- **Music** (1.0x speed): Songs, albums, concerts (normal speed)
-- **Podcasts** (1.5x speed): Interviews, discussions, conversations
-
-## Installation
-
-### From Source (Development)
-
-1. **Download the Extension**
-   ```bash
-   git clone <repository-url>
-   cd youtubeextension
-   ```
-
-2. **Load in Chrome**
-   - Open Chrome and navigate to `chrome://extensions/`
-   - Enable "Developer mode" (toggle in top right)
-   - Click "Load unpacked"
-   - Select the extension folder
-
-3. **Verify Installation**
-   - You should see the "Youtube Speed Sense" extension in your extensions list
-   - The extension icon should appear in your Chrome toolbar
-
-### From Chrome Web Store (Coming Soon)
-
-The extension will be available on the Chrome Web Store once published.
-
-## Usage
-
-### Basic Usage
-
-1. **Navigate to YouTube**: Go to any YouTube video
-2. **Automatic Detection**: The extension automatically analyzes the video title, description, and channel
-3. **Speed Adjustment**: Playback speed is set based on the best matching category
-4. **Visual Feedback**: Check the browser console for speed change notifications
-
-### Configuration
-
-1. **Open Settings**: Click the extension icon in your Chrome toolbar
-2. **Toggle Extension**: Use the switch to enable/disable the extension
-3. **Adjust Speeds**: Modify the playback speed for each category (0.25x to 3.0x)
-4. **Set Default Speed**: Configure the fallback speed for unmatched videos
-5. **Save Changes**: Click "Save Settings" to apply your changes
-
-### Advanced Features
-
-- **Real-time Updates**: Changes apply to currently playing videos immediately
-- **Reset to Defaults**: Use the "Reset to Defaults" button to restore original settings
-- **Category Matching**: The extension uses intelligent keyword matching with configurable thresholds
-
-## How It Works
-
-### Category Matching Algorithm
-
-1. **Content Extraction**: Extracts video title, description, and channel name
-2. **Keyword Analysis**: Compares content against category keywords
-3. **Scoring System**: Calculates match scores based on keyword presence and length
-4. **Best Match Selection**: Selects the category with the highest score above threshold
-5. **Speed Application**: Sets the playback speed for the matched category
-
-### Technical Implementation
-
-- **Content Script**: Monitors YouTube pages and handles speed changes
-- **Background Service Worker**: Manages extension lifecycle and storage
-- **Popup Interface**: Provides user-friendly configuration options
-- **Chrome Storage API**: Syncs settings across devices
+```bash
+zip -r youtube-speed-sense-v2.0.0.zip \
+  manifest.json shared.js youtube-bridge.js content.js background.js \
+  popup.html popup.css popup.js preferences.json icons/
+```
 
 ## File Structure
 
+```text
+├── manifest.json       # MV3 manifest (MAIN + ISOLATED content scripts, optional Jev host permission)
+├── shared.js           # Shared defaults, preference normalization, and weighted local classifier
+├── youtube-bridge.js   # MAIN-world bridge for YouTube playerResponse & setPlaybackRate()
+├── content.js          # Event-driven YouTube content script (ad-aware, zero full-DOM observers)
+├── background.js       # Service worker: tiered classifier (Jev + Built-in AI), LRU cache, badges
+├── popup.html          # Neo-brutalist popup markup (CSP-compliant, zero inline handlers)
+├── popup.css           # tylerbarron.com monochrome neo-brutalist stylesheet
+├── popup.js            # Popup controller (now playing, channel pinning, categories, AI settings)
+├── preferences.json    # Default categories and settings
+└── icons/              # Extension icons
 ```
-youtubeextension/
-├── manifest.json          # Extension configuration
-├── content.js            # Main content script for YouTube
-├── background.js         # Background service worker
-├── popup.html           # Settings popup interface
-├── popup.js             # Popup functionality
-├── preferences.json     # Default category settings
-└── README.md           # This file
-```
-
-## Customization
-
-### Adding New Categories
-
-1. Open the extension popup
-2. Currently, categories are managed through the preferences.json file
-3. Future versions will include an interface to add/remove categories
-
-### Modifying Keywords
-
-Edit the `preferences.json` file to add or modify keywords for existing categories:
-
-```json
-{
-  "name": "Custom Category",
-  "keywords": ["keyword1", "keyword2", "phrase with spaces"],
-  "speed": 1.5,
-  "description": "Description of when to use this speed"
-}
-```
-
-### Speed Ranges
-
-- **Minimum Speed**: 0.25x (quarter speed)
-- **Maximum Speed**: 3.0x (triple speed)
-- **Increment**: 0.25x steps
-- **Default**: 1.0x (normal speed)
-
-## Troubleshooting
-
-### Extension Not Working
-
-1. **Check Extension Status**: Ensure the extension is enabled in `chrome://extensions/`
-2. **Verify Permissions**: Make sure the extension has access to YouTube
-3. **Reload Page**: Refresh the YouTube page after installation
-4. **Check Console**: Look for error messages in the browser console (F12)
-
-### Speed Not Changing
-
-1. **Check Settings**: Verify the extension is enabled in the popup
-2. **Category Matching**: Ensure video content matches configured keywords
-3. **Default Speed**: Check if the default speed is being applied
-4. **Browser Compatibility**: Ensure you're using a supported Chrome version
-
-### Settings Not Saving
-
-1. **Storage Permissions**: Verify the extension has storage permissions
-2. **Sync Issues**: Try disabling and re-enabling Chrome sync
-3. **Reset Settings**: Use the "Reset to Defaults" button
-
-## Privacy & Permissions
-
-### Required Permissions
-
-- **Storage**: Save and sync user preferences
-- **Active Tab**: Access current YouTube tab
-- **Host Permissions**: Access YouTube.com content
-
-### Data Handling
-
-- **Local Processing**: All video analysis happens locally in your browser
-- **No External Requests**: No video data is sent to external servers
-- **Chrome Sync**: Settings sync through Chrome's built-in sync service
-
-## Contributing
-
-### Development Setup
-
-1. Clone the repository
-2. Make your changes
-3. Test thoroughly on various YouTube videos
-4. Submit a pull request
-
-### Reporting Issues
-
-Please report bugs or feature requests through the GitHub issues page.
-
-## Future Enhancements
-
-- 🤖 **AI Embeddings**: Integration with actual LLM embeddings for better categorization
-- ➕ **Custom Categories**: Interface to add/remove categories
-- 📊 **Analytics**: Track speed usage and category accuracy
-- 🎛️ **Advanced Settings**: Fine-tune matching thresholds and algorithms
-- 🌐 **Multi-language**: Support for non-English content
-- 📱 **Mobile Support**: Extension for mobile browsers
 
 ## License
 
-This project is licensed under the MIT License - see the LICENSE file for details.
-
-## Version History
-
-- **v1.0.0**: Initial release with basic category matching and speed control 
+MIT
